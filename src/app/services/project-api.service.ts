@@ -1,16 +1,44 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { ProjectApi, ProjectRequest, ProjectUser } from '../models/project-api';
-@Injectable({ providedIn: 'root' })
+
+import { ProjectRequest } from '../models/project/project-request';
+import { ProjectResponse } from '../models/project/project-response';
+
+@Injectable({
+  providedIn: 'root'
+})
 export class ProjectApiService {
-  private readonly api = 'http://localhost:8080/api';
-  constructor(private readonly http: HttpClient) {}
-  list(): Observable<ProjectApi[]> { return this.http.get<ProjectApi[]>(`${this.api}/project/all`); }
-  users(): Observable<ProjectUser[]> { return this.http.get<ProjectUser[]>(`${this.api}/usuarios`); }
-  create(data: ProjectRequest): Observable<ProjectApi> { return this.http.post<ProjectApi>(`${this.api}/project/create`, data); }
-  update(id: number, data: ProjectRequest): Observable<ProjectApi> { return this.http.put<ProjectApi>(`${this.api}/project/update/${id}`, data); }
-  delete(id: number): Observable<void> { return this.http.delete<void>(`${this.api}/project/delete/${id}`); }
-  start(id: number): Observable<ProjectApi> { return this.http.put<ProjectApi>(`${this.api}/project/start/${id}`, {}); }
-  complete(id: number): Observable<ProjectApi> { return this.http.put<ProjectApi>(`${this.api}/project/completed/${id}`, {}); }
+
+  private readonly API = 'http://localhost:8080/api/project';
+
+  private readonly http = inject(HttpClient);
+
+  findall(): Observable<ProjectResponse[]> {
+    return this.http.get<ProjectResponse[]>(`${this.API}/all`);
+  }
+
+  findById(id: number): Observable<ProjectResponse> {
+    return this.http.get<ProjectResponse>(`${this.API}/${id}`);
+  }
+
+  create(project: ProjectRequest): Observable<void> {
+    return this.http.post<void>(`${this.API}/create`, project);
+  }
+
+  update(id: number, project: ProjectRequest): Observable<void> {
+    return this.http.put<void>(`${this.API}/update/${id}`, project);
+  }
+
+  delete(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.API}/delete/${id}`);
+  }
+
+  start(id: number): Observable<ProjectResponse> {
+    return this.http.put<ProjectResponse>(`${this.API}/start/${id}`,{});
+  }
+
+  completed(id: number): Observable<ProjectResponse> {
+    return this.http.put<ProjectResponse>(`${this.API}/completed/${id}`,{});
+  }
 }

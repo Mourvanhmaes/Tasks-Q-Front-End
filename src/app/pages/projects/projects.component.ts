@@ -19,9 +19,13 @@ import Swal from 'sweetalert2';
 })
 export class ProjectsComponent implements OnInit {
   projects: ProjectCardData[] = [];
+
   private apiProjects: ProjectApi[] = [];
+
   constructor(private modalService: MdbModalService, private readonly projectApi: ProjectApiService) {}
-  ngOnInit(): void { this.load(); }
+    ngOnInit(): void { this.load();
+  }
+  
   openProjectModal(card?: ProjectCardData): void {
     const project = card ? this.apiProjects.find(item => item.id === card.id) : undefined;
     const modal = this.modalService.open(ProjectFormModalComponent, {
@@ -38,7 +42,7 @@ export class ProjectsComponent implements OnInit {
   }
 
   private load(): void {
-    this.projectApi.list().subscribe({
+    this.projectApi.findall().subscribe({
       next: projects => { this.apiProjects = projects; this.projects = projects.map(project => this.toCard(project)); },
       error: () => Swal.fire('Erro', 'Não foi possível carregar os projetos.', 'error')
     });

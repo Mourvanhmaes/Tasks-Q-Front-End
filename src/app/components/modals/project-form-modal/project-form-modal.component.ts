@@ -3,48 +3,221 @@ import { FormsModule } from '@angular/forms';
 import { MdbModalRef, MdbModalService } from 'mdb-angular-ui-kit/modal';
 import { MdbFormsModule } from 'mdb-angular-ui-kit/forms';
 import { MdbRippleModule } from 'mdb-angular-ui-kit/ripple';
+
 import { ConfirmModalComponent } from '../confirm-modal/confirm-modal.component';
+
 import { ProjectApi, ProjectUser } from '../../../models/project-api';
+import { ProjectRequest } from '../../../models/project/project-request';
+
 import { ProjectApiService } from '../../../services/project-api.service';
+import { UsersService } from '../../../services/users.service';
+
+import { TaskStatus } from '../../../models/enum/TaskStatus';
+import { TaskPriority } from '../../../models/enum/TaskPriority';
+
 import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-project-form-modal',
-  imports: [FormsModule, MdbFormsModule, MdbRippleModule],
+  imports: [
+    FormsModule,
+    MdbFormsModule,
+    MdbRippleModule
+  ],
   templateUrl: './project-form-modal.component.html',
   styleUrl: './project-form-modal.component.scss'
 })
 export class ProjectFormModalComponent implements OnInit {
-  project?: ProjectApi; name = ''; description = ''; ownerId: number | null = null; deadLine = ''; status: ProjectApi['status'] = 'PENDENTE'; priority: ProjectApi['priority'] = 'MEDIA'; users: ProjectUser[] = []; saving = false;
+
+  name = '';
+  description = '';
+  ownerId: number | null = null;
+  deadLine = '';
+
+  project?: ProjectApi;
+
+  users: ProjectUser[] = [];
+
+  status: TaskStatus = TaskStatus.PENDENTE;
+  priority: TaskPriority = TaskPriority.MEDIA;
+
+  saving = false;
+
   constructor(
     public modalRef: MdbModalRef<ProjectFormModalComponent>,
-    private modalService: MdbModalService, private readonly projectApi: ProjectApiService
+    private modalService: MdbModalService,
+    private projectApi: ProjectApiService,
+    private userService: UsersService
   ) {}
+
   ngOnInit(): void {
-    this.projectApi.users().subscribe({ next: users => { this.users = users; this.ownerId = this.project?.ownerId ?? users[0]?.id ?? null; } });
-    if (this.project) { this.name = this.project.name; this.description = this.project.description; this.deadLine = this.project.deadLine; this.status = this.project.status; this.priority = this.project.priority; }
-  }
-  save(): void {
-    const ownerId = this.ownerId;
-    if (!this.name.trim() || !this.description.trim() || !ownerId || !this.deadLine) { Swal.fire('Preencha os campos', 'Informe todos os dados do projeto.', 'warning'); return; }
-    this.saving = true; const data = { id: this.project?.id, name: this.name.trim(), description: this.description.trim(), ownerId, deadLine: this.deadLine, startDate: this.project?.startDate ?? new Date().toISOString().slice(0, 10), status: this.status, priority: this.priority };
-    const request = this.project ? this.projectApi.update(this.project.id, data) : this.projectApi.create(data);
-    request.subscribe({ next: project => { Swal.fire('Projeto salvo', 'O projeto foi salvo com sucesso.', 'success'); this.modalRef.close(project); }, error: () => { this.saving = false; Swal.fire('Erro', 'Não foi possível salvar o projeto.', 'error'); } });
+
+    this.loadUsers();
+
+    if (this.project) {
+      this.name = this.project.name;
+      this.description = this.project.description;
+      this.ownerId = this.project.ownerId;
+      this.deadLine = this.project.deadLine;
+      this.status = this.project.status as TaskStatus;
+      this.priority = this.project.priority as TaskPriority;
+    }
   }
 
-  // Passo 1: arquivar o projeto. Ele continua na listagem, so muda de status.
-  openArchiveConfirm(): void {
-    const confirmRef = this.modalService.open(ConfirmModalComponent, {
-      modalClass: 'modal-dialog-centered modal-sm',
-      data: {
-        title: 'Arquivar projeto?',
-        message: 'O projeto sera movido para arquivados e podera ser excluido definitivamente depois',
-        name: 'Portal do Cliente',
-        confirmText: 'Arquivar projeto'
+  save(): void {
+
+    if (!this.name.trim()) {
+      Swal.fire(
+        'Atenção',
+        'Informe o título do projeto.',
+        'warning'
+      );
+      return;
+    }
+
+    if (this.ownerId === null) {
+      Swal.fire(
+        'Atenção',
+        'Selecione o responsável pelo projeto.',
+        'warning'
+      );
+      return;
+    }
+
+    if (!this.deadLine) {
+      Swal.fire(
+        'Atenção',
+        'Informe o prazo do projeto.',
+        'warning'
+      );
+      return;
+    }
+
+    const today = new Date().toISOString().split('T')[0];
+
+    const request: ProjectRequest = {
+      name: this.name.trim(),
+      description: this.description.trim(),
+      status: this.status,
+      priority: this.priority,
+      startDate: this.project?.startDate ?? today,
+      deadLine: this.deadLine,
+      ownerId: this.ownerId
+    };
+
+    this.saving = true;
+
+    if (this.project) {
+      this.updateProject(request);
+    } else {
+      this.createProject(request);
+    }
+  }
+
+  private createProject(request: ProjectRequest): void {
+
+    this.projectApi.create(request).subscribe({
+
+      next: () => {
+        this.saving = false;
+
+        Swal.fire(
+          'Projeto criado',
+          'O projeto foi criado com sucesso.',
+          'success'
+        );
+
+        this.modalRef.close(true);
+      },
+
+      error: error => {
+        this.saving = false;
+
+        console.error('Erro ao criar projeto:', error);
+
+        Swal.fire(
+          'Erro',
+          'Não foi possível criar o projeto.',
+          'error'
+        );
       }
     });
+  }
 
-    confirmRef.onClose.subscribe((confirmed) => {
+  private updateProject(request: ProjectRequest): void {
+
+    if (!this.project) {
+      return;
+    }
+
+    this.projectApi.update(
+      this.project.id,
+      request
+    ).subscribe({
+
+      next: () => {
+        this.saving = false;
+
+        Swal.fire(
+          'Projeto atualizado',
+          'As alterações foram salvas com sucesso.',
+          'success'
+        );
+
+        this.modalRef.close(true);
+      },
+
+      error: error => {
+        this.saving = false;
+
+        console.error('Erro ao atualizar projeto:', error);
+
+        Swal.fire(
+          'Erro',
+          'Não foi possível atualizar o projeto.',
+          'error'
+        );
+      }
+    });
+  }
+
+  private loadUsers(): void {
+
+    this.userService.listar().subscribe({
+
+      next: users => {
+        this.users = users;
+      },
+
+      error: error => {
+        console.error('Erro ao carregar usuários:', error);
+
+        Swal.fire(
+          'Erro',
+          'Não foi possível carregar os responsáveis.',
+          'error'
+        );
+      }
+    });
+  }
+
+  openArchiveConfirm(): void {
+
+    const ref = this.modalService.open(
+      ConfirmModalComponent,
+      {
+        modalClass: 'modal-dialog-centered modal-sm',
+        data: {
+          title: 'Arquivar projeto?',
+          message:
+            'O projeto será movido para arquivados e poderá ser excluído definitivamente depois.',
+          name: this.project?.name ?? this.name,
+          confirmText: 'Arquivar projeto'
+        }
+      }
+    );
+
+    ref.onClose.subscribe(confirmed => {
       if (confirmed) {
         this.modalRef.close('archive');
       }
@@ -52,24 +225,60 @@ export class ProjectFormModalComponent implements OnInit {
   }
 
   openDeleteConfirm(): void {
-    const confirmRef = this.modalService.open(ConfirmModalComponent, {
-      modalClass: 'modal-dialog-centered modal-sm',
-      data: {
-        title: 'Excluir projeto?',
-        message: 'Essa acao removera permanentemente o projeto arquivado',
-        name: 'Portal do Cliente',
-        confirmText: 'Excluir projeto'
-      }
-    });
 
-    confirmRef.onClose.subscribe((confirmed) => {
-      if (confirmed) {
-        if (!this.project) return;
-        this.projectApi.delete(this.project.id).subscribe({
-          next: () => { Swal.fire('Projeto excluído', 'O projeto foi removido.', 'success'); this.modalRef.close(true); },
-          error: () => Swal.fire('Erro', 'Não foi possível excluir o projeto.', 'error')
-        });
+    if (!this.project) {
+      return;
+    }
+
+    const ref = this.modalService.open(
+      ConfirmModalComponent,
+      {
+        modalClass: 'modal-dialog-centered modal-sm',
+        data: {
+          title: 'Excluir projeto?',
+          message:
+            'Essa ação removerá permanentemente o projeto.',
+          name: this.project.name,
+          confirmText: 'Excluir projeto'
+        }
       }
+    );
+
+    ref.onClose.subscribe(confirmed => {
+
+      if (!confirmed || !this.project) {
+        return;
+      }
+
+      this.projectApi.delete(
+        this.project.id
+      ).subscribe({
+
+        next: () => {
+
+          Swal.fire(
+            'Projeto excluído',
+            'O projeto foi removido.',
+            'success'
+          );
+
+          this.modalRef.close(true);
+        },
+
+        error: error => {
+
+          console.error(
+            'Erro ao excluir projeto:',
+            error
+          );
+
+          Swal.fire(
+            'Erro',
+            'Não foi possível excluir o projeto.',
+            'error'
+          );
+        }
+      });
     });
   }
 }
