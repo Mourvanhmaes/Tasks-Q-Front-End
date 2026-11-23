@@ -11,6 +11,73 @@
   </app-page-header>
 
 
+  <div class="page-toolbar" role="search" aria-label="Filtros de tarefas">
+    <div class="toolbar-search">
+      <i class="fa-solid fa-magnifying-glass toolbar-search__icon" aria-hidden="true"></i>
+      <input
+        type="search"
+        class="form-control"
+        placeholder="Buscar por nome ou responsável..."
+        aria-label="Buscar tarefas"
+        [(ngModel)]="busca"
+        (ngModelChange)="aplicarFiltros()">
+    </div>
+
+    <div class="toolbar-select toolbar-select--project">
+      <i class="fa-solid fa-folder toolbar-select__icon" aria-hidden="true"></i>
+      <select
+        class="form-select"
+        aria-label="Filtrar por projeto"
+        [(ngModel)]="projetoSelecionado"
+        (ngModelChange)="aplicarFiltros()">
+        <option value="">Todos os projetos</option>
+        @for (project of projects; track project.id) {
+          <option [value]="project.id">{{ project.name }}</option>
+        }
+      </select>
+      <i class="fa-solid fa-chevron-down toolbar-select__chevron" aria-hidden="true"></i>
+    </div>
+
+    <div class="toolbar-select">
+      <i class="fa-solid fa-circle-half-stroke toolbar-select__icon" aria-hidden="true"></i>
+      <select
+        class="form-select"
+        aria-label="Filtrar por status"
+        [(ngModel)]="statusSelecionado"
+        (ngModelChange)="aplicarFiltros()">
+        <option value="">Todos os status</option>
+        <option value="todo">Pendente</option>
+        <option value="doing">Em andamento</option>
+        <option value="done">Concluída</option>
+      </select>
+      <i class="fa-solid fa-chevron-down toolbar-select__chevron" aria-hidden="true"></i>
+    </div>
+
+    <div class="toolbar-select toolbar-select--priority">
+      <i class="fa-solid fa-bolt toolbar-select__icon" aria-hidden="true"></i>
+      <select
+        class="form-select"
+        aria-label="Filtrar por prioridade"
+        [(ngModel)]="prioridadeSelecionada"
+        (ngModelChange)="aplicarFiltros()">
+        <option value="">Todas as prioridades</option>
+        <option value="baixa">Baixa</option>
+        <option value="media">Média</option>
+        <option value="alta">Alta</option>
+      </select>
+      <i class="fa-solid fa-chevron-down toolbar-select__chevron" aria-hidden="true"></i>
+    </div>
+
+    <button
+      type="button"
+      mdbRipple
+      class="toolbar-btn"
+      [disabled]="!temFiltrosAtivos"
+      (click)="limparFiltros()">
+      <i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i>
+      Limpar filtros
+    </button>
+  </div>
   <div class="board">
 
     @for (column of columns(); track column.status) {

@@ -1,4 +1,5 @@
 import { Component, OnInit, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { MdbFormsModule } from 'mdb-angular-ui-kit/forms';
 import { MdbRippleModule } from 'mdb-angular-ui-kit/ripple';
@@ -20,6 +21,7 @@ import Swal from 'sweetalert2';
 @Component({
   selector: 'app-tasks',
   imports: [
+    FormsModule,
     AppShellComponent,
     PageHeaderComponent,
     BoardColumnComponent,
@@ -39,6 +41,12 @@ export class TasksComponent implements OnInit {
 
   projects: TaskProject[] = [];
   users: TaskUser[] = [];
+  busca = '';
+  projetoSelecionado = '';
+  statusSelecionado = '';
+  prioridadeSelecionada = '';
+
+  private todasTarefas: Task[] = [];
 
   columns = this.tasksService.columns;
   currentUser = this.session.currentUser;
@@ -109,12 +117,13 @@ export class TasksComponent implements OnInit {
       id: Number(task.id),
       title: task.title,
       description: task.description,
-      status: ({
-        todo: 'PENDENTE',
-        doing: 'ANDAMENTO',
-        done: 'CONCLUIDO',
-        blocked: 'ATRASADA'
-      }[status]) as TaskRequest['status'],
+      status: (
+        status === 'todo'
+          ? 'PENDENTE'
+          : status === 'doing'
+            ? 'ANDAMENTO'
+            : 'CONCLUIDO'
+      ) as TaskRequest['status'],
       priority: task.priority.toUpperCase() as 'BAIXA' | 'MEDIA' | 'ALTA',
       assigneeId: Number(task.assigneeId),
       deadLine: task.dueLabel,
@@ -144,6 +153,62 @@ export class TasksComponent implements OnInit {
     );
   }
 
+  aplicarFiltros() {
+    const termo = this.busca.trim().toLocaleLowerCase('pt-BR');
+
+    const filtradas = this.todasTarefas.filter(task => {
+      const usuario = this.users.find(
+        user => user.id === Number(task.assigneeId)
+      );
+      const projeto = this.projects.find(
+        project => project.id === Number(task.projectId)
+      );
+
+      const correspondeBusca =
+        !termo ||
+        task.title.toLocaleLowerCase('pt-BR').includes(termo) ||
+        task.description.toLocaleLowerCase('pt-BR').includes(termo) ||
+        (usuario?.nome ?? '').toLocaleLowerCase('pt-BR').includes(termo) ||
+        (projeto?.name ?? '').toLocaleLowerCase('pt-BR').includes(termo);
+
+      const correspondeProjeto =
+        !this.projetoSelecionado ||
+        task.projectId === this.projetoSelecionado;
+
+      const correspondeStatus =
+        !this.statusSelecionado ||
+        task.status === this.statusSelecionado;
+
+      const correspondePrioridade =
+        !this.prioridadeSelecionada ||
+        task.priority === this.prioridadeSelecionada;
+
+      return correspondeBusca &&
+        correspondeProjeto &&
+        correspondeStatus &&
+        correspondePrioridade;
+    });
+
+    this.tasksService.replaceTasks(filtradas);
+  }
+
+  get temFiltrosAtivos(): boolean {
+    return Boolean(
+      this.busca ||
+      this.projetoSelecionado ||
+      this.statusSelecionado ||
+      this.prioridadeSelecionada
+    );
+  }
+
+  limparFiltros() {
+    this.busca = '';
+    this.projetoSelecionado = '';
+    this.statusSelecionado = '';
+    this.prioridadeSelecionada = '';
+    this.aplicarFiltros();
+  }
+
   private loadTasks() {
     forkJoin({
       projects: this.api.listProjects(),
@@ -154,6 +219,7 @@ export class TasksComponent implements OnInit {
         this.users = users;
 
         if (!projects.length) {
+          this.todasTarefas = [];
           this.tasksService.replaceTasks([]);
           return;
         }
@@ -161,11 +227,12 @@ export class TasksComponent implements OnInit {
         forkJoin(
           projects.map(project => this.api.listByProject(project.id))
         ).subscribe({
-          next: lists => this.tasksService.replaceTasks(
-            lists.flatMap((tasks, i) =>
+          next: lists => {
+            this.todasTarefas = lists.flatMap((tasks, i) =>
               tasks.map(task => this.toTask(task, projects[i].id))
-            )
-          ),
+            );
+            this.aplicarFiltros();
+          },
           error: () => Swal.fire('Erro', 'Não foi possível carregar as tarefas.', 'error')
         });
       },
@@ -183,7 +250,7 @@ export class TasksComponent implements OnInit {
         PENDENTE: 'todo',
         ANDAMENTO: 'doing',
         CONCLUIDO: 'done',
-        ATRASADA: 'blocked'
+        ATRASADA: 'todo'
       }[task.status]) as TaskStatus,
       projectId: String(projectId),
       assigneeId: String(task.assigneeId),

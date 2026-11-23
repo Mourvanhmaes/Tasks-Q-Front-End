@@ -49,8 +49,7 @@ export interface MoveOption {
 export const TASK_STATUSES: StatusOption[] = [
   { status: 'todo', title: 'A Fazer' },
   { status: 'doing', title: 'Em Andamento' },
-  { status: 'done', title: 'Concluido' },
-  { status: 'blocked', title: 'Bloqueado' }
+  { status: 'done', title: 'Concluido' }
 ];
 
 export type TaskRequestStatus =
