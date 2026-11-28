@@ -31,7 +31,7 @@
         <span class="sidebar__user-role">Cargo do Usuario</span>
       </span>
     </a>
-    <a routerLink="/login" class="sidebar__logout" aria-label="Sair" title="Sair">
+    <a class="sidebar__logout" aria-label="Sair" title="Sair" (click)="logout()" routerLink="/login" >
       <i class="fa-solid fa-right-from-bracket"></i>
     </a>
   </div>

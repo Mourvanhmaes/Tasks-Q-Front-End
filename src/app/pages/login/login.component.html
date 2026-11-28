@@ -20,8 +20,8 @@
 
       <form class="login-form" (ngSubmit)="entrar()">
         <mdb-form-control class="mb-4">
-          <input mdbInput type="email" id="loginEmail" name="email" class="form-control form-control-lg" [(ngModel)]="email" />
-          <label mdbLabel class="form-label" for="loginEmail">E-mail corporativo</label>
+          <input mdbInput type="text" id="loginUser" name="userLogin" class="form-control form-control-lg" [(ngModel)]="userLogin" />
+          <label mdbLabel class="form-label" for="loginUser">Usuário</label>
         </mdb-form-control>
 
         <mdb-form-control class="mb-3">
@@ -48,7 +48,7 @@
       </form>
 
       <p class="login-card__footer">
-        Nao tem uma conta? <a href="#">Fale com o administrador</a>
+        Nao tem uma conta? - Fale com o administrador
       </p>
     </div>
   </div>
