@@ -23,31 +23,26 @@ export class LoginComponent {
   entrar(): void {
       if (this.carregando) return;
 
-      const email = this.userLogin.trim();
-      if (!email || !this.senha.trim()) {
-        this.erro = 'Informe o e-mail e a senha para entrar.';
-        return;
-      }
-
       this.erro = '';
       this.carregando = true;
 
-      this.authService.login(email, this.senha).subscribe({
+      this.authService.login(this.userLogin.trim(), this.senha.trim()).subscribe({
         next: resposta => {
-          const rota = resposta.usuario.perfil === 'ADMIN'
-            ? '/admin/dashboard'
-            : '/admin/tasks';
-          void this.router.navigate([rota]);
+          if (resposta.usuario.perfil == 'ADMIN') {
+            this.router.navigate(['/admin/dashboard']);
+          } else { //entrada de usuario
+            this.router.navigate(['/admin/tasks']);
+          }
         },
         error: (error: HttpErrorResponse) => {
           if (error.status === 401) {
-            this.erro = 'E-mail ou senha inválidos, ou conta inativa.';
+            this.erro = 'Dados invalidos, ou conta inativa.';
           } else if (error.status === 400) {
-            this.erro = 'Confira o formato do e-mail e os dados informados.';
+            this.erro = 'Confira os dados informados.';
           } else if (error.status === 0 || error.status >= 500) {
-            this.erro = 'Não foi possível conectar à API. Verifique se ela está ativa.';
+            this.erro = 'Erro no Servidor';
           } else {
-            this.erro = 'Não foi possível entrar. Tente novamente.';
+            this.erro = 'Erro. Tente novamente.';
           }
           this.carregando = false;
         },

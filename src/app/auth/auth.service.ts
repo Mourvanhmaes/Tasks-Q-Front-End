@@ -1,12 +1,8 @@
-import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable, PLATFORM_ID } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { Injectable, inject } from '@angular/core';
+import { Observable, tap, map } from 'rxjs';
 
 const API_URL = 'http://localhost:8080/api/auth';
-const TOKEN_KEY = 'tasks-q-auth-token';
-const USER_KEY = 'tasks-q-user';
-const PROFILE_KEY = 'tasks-q-profile';
 
 export interface UsuarioLogado {
   id: number;
@@ -24,7 +20,10 @@ export interface LoginResponse {
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
-  private readonly platformId = inject(PLATFORM_ID);
+
+  private get storage(): Storage | null {
+    return typeof localStorage === 'undefined' ? null : localStorage;
+  }
 
   login(email: string, senha: string): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(`${API_URL}/login`, {
@@ -32,26 +31,36 @@ export class AuthService {
       senha
     }).pipe(
       tap(resposta => {
-        const storage = this.getStorage();
-        if (!storage) return;
+        this.storage?.setItem('tasks-q-auth-token', resposta.token);
+        this.storage?.setItem('tasks-q-user', resposta.usuario.nome);
+        this.storage?.setItem('tasks-q-profile', resposta.usuario.perfil);
+      })
+    );
+  }
 
-        storage.setItem(TOKEN_KEY, resposta.token);
-        storage.setItem(USER_KEY, resposta.usuario.nome);
-        storage.setItem(PROFILE_KEY, resposta.usuario.perfil);
+  me(): Observable<UsuarioLogado> {
+    return this.http.get<UsuarioLogado>(`${API_URL}/me`).pipe(
+      tap(usuario => {
+        this.storage?.setItem('tasks-q-user', usuario.nome);
+        this.storage?.setItem('tasks-q-profile', usuario.perfil);
       })
     );
   }
 
   getToken(): string | null {
-    return this.getStorage()?.getItem(TOKEN_KEY) ?? null;
+    return this.storage?.getItem('tasks-q-auth-token') ?? null;
   }
 
   getUser(): string | null {
-    return this.getStorage()?.getItem(USER_KEY) ?? null;
+    return this.storage?.getItem('tasks-q-user') ?? null;
+  }
+
+  obterPerfilme(): Observable<string> {
+    return this.me().pipe(map(usuario => usuario.perfil));
   }
 
   obterPerfil(): string | null {
-    return this.getStorage()?.getItem(PROFILE_KEY) ?? null;
+    return this.storage?.getItem('tasks-q-profile') ?? null;
   }
 
   estaLogado(): boolean {
@@ -59,15 +68,8 @@ export class AuthService {
   }
 
   logout(): void {
-    const storage = this.getStorage();
-    if (!storage) return;
-
-    storage.removeItem(TOKEN_KEY);
-    storage.removeItem(USER_KEY);
-    storage.removeItem(PROFILE_KEY);
-  }
-
-  private getStorage(): Storage | null {
-    return isPlatformBrowser(this.platformId) ? localStorage : null;
+    this.storage?.removeItem('tasks-q-auth-token');
+    this.storage?.removeItem('tasks-q-user');
+    this.storage?.removeItem('tasks-q-profile');
   }
 }
