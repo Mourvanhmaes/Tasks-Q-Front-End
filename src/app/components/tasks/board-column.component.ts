@@ -1,13 +1,7 @@
 import { Component, Input } from '@angular/core';
 import { BoardColumn } from '../../models/task';
 
-/**
- * Coluna do quadro de tarefas: cabecalho (ponto, titulo, contador) e a
- * lista, que recebe os cards por <ng-content>.
- *
- * Quem usa escreve as classes no host:
- *   <app-board-column class="board-column board-column--doing" ...>
- */
+
 @Component({
   selector: 'app-board-column',
   imports: [],
@@ -26,7 +20,9 @@ import { BoardColumn } from '../../models/task';
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 0 var(--space-1);
+  min-height: 38px;
+  padding: 0 4px;
+  margin-bottom: 2px;
 }
 .board-column__dot {
   width: 8px;
@@ -35,14 +31,26 @@ import { BoardColumn } from '../../models/task';
   background: var(--col-todo);
   flex: none;
 }
-.board-column__title { font-size: 0.92rem; font-weight: 600; color: var(--color-text-primary); flex: 1; }
+.board-column__title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  flex: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
 .board-column__count {
-  background: var(--color-surface-3);
-  color: var(--color-text-secondary);
+  min-width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #30384c;
+  color: #d7dcea;
   border-radius: var(--radius-full);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 600;
-  padding: 1px 8px;
+  padding: 0 8px;
 }
 
 :host(.board-column--todo) .board-column__dot { background: var(--col-todo); }

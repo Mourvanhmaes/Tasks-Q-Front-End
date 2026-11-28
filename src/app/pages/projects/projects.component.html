@@ -10,6 +10,45 @@
     </button>
   </app-page-header>
 
+  <div class="page-toolbar" role="search" aria-label="Filtros de projetos">
+    <div class="toolbar-search">
+      <i class="fa-solid fa-magnifying-glass toolbar-search__icon" aria-hidden="true"></i>
+      <input
+        type="search"
+        class="form-control"
+        placeholder="Buscar por nome ou descrição..."
+        aria-label="Buscar projetos"
+        [(ngModel)]="busca"
+        (ngModelChange)="aplicarFiltros()">
+    </div>
+
+    <div class="toolbar-select">
+      <i class="fa-solid fa-circle-half-stroke toolbar-select__icon" aria-hidden="true"></i>
+      <select
+        class="form-select"
+        aria-label="Filtrar por status"
+        [(ngModel)]="statusSelecionado"
+        (ngModelChange)="aplicarFiltros()">
+        <option value="">Todos os status</option>
+        <option value="Pendente">Pendente</option>
+        <option value="Em andamento">Em andamento</option>
+        <option value="Concluído">Concluído</option>
+        <option value="Atrasado">Atrasado</option>
+      </select>
+      <i class="fa-solid fa-chevron-down toolbar-select__chevron" aria-hidden="true"></i>
+    </div>
+
+    <button
+      type="button"
+      mdbRipple
+      class="toolbar-btn"
+      [disabled]="!temFiltrosAtivos"
+      (click)="limparFiltros()">
+      <i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i>
+      Limpar filtros
+    </button>
+  </div>
+
   <div class="project-grid">
     @for (project of projects; track project.id) {
       <app-project-card

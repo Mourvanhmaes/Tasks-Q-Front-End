@@ -1,4 +1,5 @@
 import { Component, OnInit, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { MdbFormsModule } from 'mdb-angular-ui-kit/forms';
 import { MdbRippleModule } from 'mdb-angular-ui-kit/ripple';
@@ -10,16 +11,17 @@ import { TaskCardComponent } from '../../components/tasks/task-card/task-card.co
 import { TaskFormModalComponent } from '../../components/modals/task-form-modal/task-form-modal.component';
 import { TaskDetailModalComponent } from '../../components/modals/task-detail-modal/task-detail-modal.component';
 import { MoveOption, Task, TaskStatus } from '../../models/task';
+import { TaskApi, TaskProject, TaskUser } from '../../models/task-api';
+import { TaskRequest } from '../../models/task/task-request';
 import { TasksService } from '../../services/tasks.service';
 import { SessionService } from '../../services/session.service';
-import { UsersService } from '../../services/users.service';
 import { TaskApiService } from '../../services/task-api.service';
-import { TaskApi, TaskProject, TaskUser } from '../../models/task-api';
 import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-tasks',
   imports: [
+    FormsModule,
     AppShellComponent,
     PageHeaderComponent,
     BoardColumnComponent,
@@ -32,107 +34,230 @@ import Swal from 'sweetalert2';
 })
 export class TasksComponent implements OnInit {
 
-  private readonly modalService = inject(MdbModalService);
-  private readonly tasksService = inject(TasksService);
-  private readonly session = inject(SessionService);
-  private readonly usersService = inject(UsersService);
-  private readonly taskApi = inject(TaskApiService);
-  apiProjects: TaskProject[] = [];
-  apiUsers: TaskUser[] = [];
+  private modal = inject(MdbModalService);
+  private tasksService = inject(TasksService);
+  private session = inject(SessionService);
+  private api = inject(TaskApiService);
 
-  readonly columns = this.tasksService.columns;
-  readonly currentUser = this.session.currentUser;
-  readonly users = this.usersService.users;
+  projects: TaskProject[] = [];
+  users: TaskUser[] = [];
+  busca = '';
+  projetoSelecionado = '';
+  statusSelecionado = '';
+  prioridadeSelecionada = '';
 
-  ngOnInit(): void { this.loadTasks(); }
+  private todasTarefas: Task[] = [];
 
-  openTaskModal(): void {
-    const modal = this.modalService.open(TaskFormModalComponent, {
-      modalClass: 'modal-dialog-centered modal-lg'
-    });
-    modal.onClose.subscribe(result => { if (result) this.loadTasks(); });
+  columns = this.tasksService.columns;
+  currentUser = this.session.currentUser;
+
+  ngOnInit() {
+    this.loadTasks();
   }
 
-  openTaskDetailModal(task: Task): void {
-    this.modalService.open(TaskDetailModalComponent, {
+  openTaskModal() {
+    const modal = this.modal.open(TaskFormModalComponent, {
+      modalClass: 'modal-dialog-centered modal-lg'
+    });
+
+    modal.onClose.subscribe(result => {
+      if (result) this.loadTasks();
+    });
+  }
+
+  openTaskDetailModal(task: Task) {
+    this.modal.open(TaskDetailModalComponent, {
       modalClass: 'modal-dialog-centered modal-lg',
       data: { taskId: task.id }
     });
   }
 
-  initials(task: Task): string {
-    return this.tasksService.getAssignee(task)?.initials ?? '--';
+  initials(task: Task) {
+    return this.users
+      .find(user => user.id === Number(task.assigneeId))
+      ?.nome?.slice(0, 2).toUpperCase() ?? '--';
   }
 
-  projectName(task: Task): string {
-    return this.apiProjects.find(project => project.id === Number(task.projectId))?.name ?? '';
+  projectName(task: Task) {
+    return this.projects.find(
+      project => project.id === Number(task.projectId)
+    )?.name ?? '';
   }
 
-  concludedBy(task: Task): string {
-    return task.concludedById ? this.usersService.getById(task.concludedById)?.name ?? '' : '';
+  concludedBy(task: Task) {
+    return this.users.find(
+      user => user.id === Number(task.concludedById)
+    )?.nome ?? '';
   }
 
-  /** Mover a tarefa entre as colunas e liberado para admin e membros. */
   moveOptions(task: Task): MoveOption[] {
-    if (task.concluded) {
-      return [];
-    }
+    if (task.concluded) return [];
 
-    switch (task.status) {
-      case 'todo':
-        return [{ status: 'doing', label: 'Iniciar', icon: 'fa-play' }];
-      case 'doing':
-        return [
-          { status: 'todo', label: 'Voltar', icon: 'fa-arrow-left' },
-          { status: 'done', label: 'Concluido', icon: 'fa-arrow-right' }
-        ];
-      case 'done':
-        return [{ status: 'doing', label: 'Reabrir', icon: 'fa-arrow-left' }];
-      case 'blocked':
-        return [{ status: 'doing', label: 'Retomar', icon: 'fa-play' }];
-      default:
-        return [];
-    }
+    if (task.status === 'todo')
+      return [{ status: 'doing', label: 'Iniciar', icon: 'fa-play' }];
+
+    if (task.status === 'doing')
+      return [
+        { status: 'todo', label: 'Voltar', icon: 'fa-arrow-left' },
+        { status: 'done', label: 'Concluido', icon: 'fa-arrow-right' }
+      ];
+
+    if (task.status === 'done')
+      return [{ status: 'doing', label: 'Reabrir', icon: 'fa-arrow-left' }];
+
+    return [{ status: 'doing', label: 'Retomar', icon: 'fa-play' }];
   }
 
-  /** Concluir de fato: so o admin ou o responsavel pelo projeto. */
-  canConclude(task: Task): boolean {
-    return this.tasksService.canConclude(task, this.currentUser());
+  canConclude() {
+    return this.currentUser() !== null;
   }
 
-  move(task: Task, status: TaskStatus): void {
-    const request = { id: Number(task.id), title: task.title, description: task.description, status: status === 'todo' ? 'PENDENTE' : status === 'doing' ? 'ANDAMENTO' : status === 'done' ? 'CONCLUIDO' : 'ATRASADA', priority: task.priority.toUpperCase() as 'BAIXA' | 'MEDIA' | 'ALTA', assigneeId: Number(task.assigneeId), deadLine: task.dueLabel, projectId: Number(task.projectId) };
-    this.taskApi.update(request).subscribe({ next: () => this.loadTasks(), error: () => Swal.fire('Erro', 'Não foi possível atualizar a tarefa.', 'error') });
+  move(task: Task, status: TaskStatus) {
+    const request: TaskRequest = {
+      id: Number(task.id),
+      title: task.title,
+      description: task.description,
+      status: (
+        status === 'todo'
+          ? 'PENDENTE'
+          : status === 'doing'
+            ? 'ANDAMENTO'
+            : 'CONCLUIDO'
+      ) as TaskRequest['status'],
+      priority: task.priority.toUpperCase() as 'BAIXA' | 'MEDIA' | 'ALTA',
+      assigneeId: Number(task.assigneeId),
+      deadLine: task.dueLabel,
+      projectId: Number(task.projectId)
+    };
+
+    this.api.update(request).subscribe({
+      next: () => this.loadTasks(),
+      error: () => Swal.fire('Erro', 'Não foi possível atualizar a tarefa.', 'error')
+    });
   }
 
-  conclude(task: Task): void {
-    this.taskApi.complete(Number(task.id)).subscribe({ next: () => this.loadTasks(), error: () => Swal.fire('Erro', 'Não foi possível concluir a tarefa.', 'error') });
+  conclude(task: Task) {
+    this.api.completed(Number(task.id)).subscribe({
+      next: () => this.loadTasks(),
+      error: () => Swal.fire('Erro', 'Não foi possível concluir a tarefa.', 'error')
+    });
   }
 
-  reopen(task: Task): void {
+  reopen(task: Task) {
     this.move(task, 'doing');
   }
 
-  changeCurrentUser(event: Event): void {
-    this.session.setCurrentUser((event.target as HTMLSelectElement).value);
+  changeCurrentUser(event: Event) {
+    this.session.setCurrentUser(
+      Number((event.target as HTMLSelectElement).value)
+    );
   }
 
-  private loadTasks(): void {
-    this.taskApi.listProjects().subscribe({
-      next: projects => {
-        this.apiProjects = projects;
-        this.taskApi.listUsers().subscribe({ next: users => this.apiUsers = users });
-        if (!projects.length) { this.tasksService.replaceTasks([]); return; }
-        forkJoin(projects.map(project => this.taskApi.listByProject(project.id))).subscribe({
-          next: lists => this.tasksService.replaceTasks(lists.flatMap((tasks, index) => tasks.map(task => this.toTask(task, projects[index].id)))),
+  aplicarFiltros() {
+    const termo = this.busca.trim().toLocaleLowerCase('pt-BR');
+
+    const filtradas = this.todasTarefas.filter(task => {
+      const usuario = this.users.find(
+        user => user.id === Number(task.assigneeId)
+      );
+      const projeto = this.projects.find(
+        project => project.id === Number(task.projectId)
+      );
+
+      const correspondeBusca =
+        !termo ||
+        task.title.toLocaleLowerCase('pt-BR').includes(termo) ||
+        task.description.toLocaleLowerCase('pt-BR').includes(termo) ||
+        (usuario?.nome ?? '').toLocaleLowerCase('pt-BR').includes(termo) ||
+        (projeto?.name ?? '').toLocaleLowerCase('pt-BR').includes(termo);
+
+      const correspondeProjeto =
+        !this.projetoSelecionado ||
+        task.projectId === this.projetoSelecionado;
+
+      const correspondeStatus =
+        !this.statusSelecionado ||
+        task.status === this.statusSelecionado;
+
+      const correspondePrioridade =
+        !this.prioridadeSelecionada ||
+        task.priority === this.prioridadeSelecionada;
+
+      return correspondeBusca &&
+        correspondeProjeto &&
+        correspondeStatus &&
+        correspondePrioridade;
+    });
+
+    this.tasksService.replaceTasks(filtradas);
+  }
+
+  get temFiltrosAtivos(): boolean {
+    return Boolean(
+      this.busca ||
+      this.projetoSelecionado ||
+      this.statusSelecionado ||
+      this.prioridadeSelecionada
+    );
+  }
+
+  limparFiltros() {
+    this.busca = '';
+    this.projetoSelecionado = '';
+    this.statusSelecionado = '';
+    this.prioridadeSelecionada = '';
+    this.aplicarFiltros();
+  }
+
+  private loadTasks() {
+    forkJoin({
+      projects: this.api.listProjects(),
+      users: this.api.listUsers()
+    }).subscribe({
+      next: ({ projects, users }) => {
+        this.projects = projects;
+        this.users = users;
+
+        if (!projects.length) {
+          this.todasTarefas = [];
+          this.tasksService.replaceTasks([]);
+          return;
+        }
+
+        forkJoin(
+          projects.map(project => this.api.listByProject(project.id))
+        ).subscribe({
+          next: lists => {
+            this.todasTarefas = lists.flatMap((tasks, i) =>
+              tasks.map(task => this.toTask(task, projects[i].id))
+            );
+            this.aplicarFiltros();
+          },
           error: () => Swal.fire('Erro', 'Não foi possível carregar as tarefas.', 'error')
         });
-      }, error: () => Swal.fire('Erro', 'Não foi possível carregar os projetos.', 'error')
+      },
+      error: () => Swal.fire('Erro', 'Não foi possível carregar os dados.', 'error')
     });
   }
 
   private toTask(task: TaskApi, projectId: number): Task {
-    const status: TaskStatus = task.status === 'PENDENTE' ? 'todo' : task.status === 'ANDAMENTO' ? 'doing' : task.status === 'CONCLUIDO' ? 'done' : 'blocked';
-    return { id: String(task.id), title: task.title, description: task.description, priority: task.priority.toLowerCase() as Task['priority'], status, projectId: String(projectId), assigneeId: String(task.assigneeId), dueLabel: task.deadLine, overdue: task.status === 'ATRASADA', xp: 0, concluded: task.status === 'CONCLUIDO' };
+    return {
+      id: String(task.id),
+      title: task.title,
+      description: task.description,
+      priority: task.priority.toLowerCase() as Task['priority'],
+      status: ({
+        PENDENTE: 'todo',
+        ANDAMENTO: 'doing',
+        CONCLUIDO: 'done',
+        ATRASADA: 'todo'
+      }[task.status]) as TaskStatus,
+      projectId: String(projectId),
+      assigneeId: String(task.assigneeId),
+      dueLabel: task.deadLine,
+      overdue: task.status === 'ATRASADA',
+      xp: 0,
+      concluded: task.status === 'CONCLUIDO'
+    };
   }
 }

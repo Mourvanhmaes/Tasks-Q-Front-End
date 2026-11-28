@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { MdbRippleModule } from 'mdb-angular-ui-kit/ripple';
 import { MdbModalService } from 'mdb-angular-ui-kit/modal';
 import { AppShellComponent } from '../../components/layout/app-shell.component';
@@ -13,15 +14,22 @@ import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-projects',
-  imports: [AppShellComponent, PageHeaderComponent, ProjectCardComponent, MdbRippleModule],
+  imports: [FormsModule, AppShellComponent, PageHeaderComponent, ProjectCardComponent, MdbRippleModule],
   templateUrl: './projects.component.html',
   styleUrl: './projects.component.scss'
 })
 export class ProjectsComponent implements OnInit {
   projects: ProjectCardData[] = [];
+  busca = '';
+  statusSelecionado = '';
+
   private apiProjects: ProjectApi[] = [];
+  private todosProjetos: ProjectCardData[] = [];
+
   constructor(private modalService: MdbModalService, private readonly projectApi: ProjectApiService) {}
-  ngOnInit(): void { this.load(); }
+    ngOnInit(): void { this.load();
+  }
+  
   openProjectModal(card?: ProjectCardData): void {
     const project = card ? this.apiProjects.find(item => item.id === card.id) : undefined;
     const modal = this.modalService.open(ProjectFormModalComponent, {
@@ -38,10 +46,41 @@ export class ProjectsComponent implements OnInit {
   }
 
   private load(): void {
-    this.projectApi.list().subscribe({
-      next: projects => { this.apiProjects = projects; this.projects = projects.map(project => this.toCard(project)); },
+    this.projectApi.findall().subscribe({
+      next: projects => {
+        this.apiProjects = projects;
+        this.todosProjetos = projects.map(project => this.toCard(project));
+        this.aplicarFiltros();
+      },
       error: () => Swal.fire('Erro', 'Não foi possível carregar os projetos.', 'error')
     });
+  }
+
+  aplicarFiltros(): void {
+    const termo = this.busca.trim().toLocaleLowerCase('pt-BR');
+
+    this.projects = this.todosProjetos.filter(project => {
+      const correspondeBusca =
+        !termo ||
+        project.name.toLocaleLowerCase('pt-BR').includes(termo) ||
+        project.description.toLocaleLowerCase('pt-BR').includes(termo);
+
+      const correspondeStatus =
+        !this.statusSelecionado ||
+        project.statusLabel === this.statusSelecionado;
+
+      return correspondeBusca && correspondeStatus;
+    });
+  }
+
+  get temFiltrosAtivos(): boolean {
+    return Boolean(this.busca || this.statusSelecionado);
+  }
+
+  limparFiltros(): void {
+    this.busca = '';
+    this.statusSelecionado = '';
+    this.aplicarFiltros();
   }
   private toCard(project: ProjectApi): ProjectCardData {
     const completed = project.status === 'CONCLUIDO'; const delayed = project.status === 'ATRASADA';

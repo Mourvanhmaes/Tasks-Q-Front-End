@@ -2,66 +2,61 @@
   <h5 class="modal-title">{{ project ? 'Editar projeto' : 'Novo Projeto' }}</h5>
   <button type="button" mdbRipple class="btn-close btn-close-white" (click)="modalRef.close()" aria-label="Fechar"></button>
 </div>
+
 <div class="modal-body">
   <mdb-form-control class="mb-3">
     <input mdbInput type="text" id="projetoNome" name="name" class="form-control" [(ngModel)]="name" />
-    <label mdbLabel class="form-label" for="projetoNome">Titulo do projeto</label>
+    <label mdbLabel class="form-label" for="projetoNome">Título do projeto</label>
   </mdb-form-control>
+
   <mdb-form-control class="mb-3">
     <textarea mdbInput id="projetoDescricao" name="description" class="form-control" rows="3" [(ngModel)]="description"></textarea>
-    <label mdbLabel class="form-label" for="projetoDescricao">Descricao</label>
+    <label mdbLabel class="form-label" for="projetoDescricao">Descrição</label>
   </mdb-form-control>
+
   <div class="row">
     <div class="col-md-6 mb-3">
-      <label class="form-label-select">Responsavel</label>
+      <label class="form-label-select">Responsável</label>
       <select class="form-select" name="ownerId" [(ngModel)]="ownerId">
-        @for (user of users; track user.id) { <option [ngValue]="user.id">{{ user.nome }}</option> }
+        <option [ngValue]="null" disabled>Selecione um responsável</option>
+        @for (user of users; track user.id) {
+          <option [ngValue]="user.id">{{ user.nome }}</option>
+        }
       </select>
     </div>
+
     <div class="col-md-6 mb-3">
       <label class="form-label-select">Prazo</label>
       <input type="date" class="form-control" name="deadLine" [(ngModel)]="deadLine" />
     </div>
   </div>
 
-  <label class="form-label-select">Membros</label>
-  <mdb-form-control class="mb-2">
-    <input mdbInput type="text" id="projetoBuscaMembro" class="form-control" list="projetoMembrosSugestoes" autocomplete="off" />
-    <label mdbLabel class="form-label" for="projetoBuscaMembro">Buscar membro pelo nome</label>
-  </mdb-form-control>
-  <datalist id="projetoMembrosSugestoes">
-    <option value="Mariana Ferreira"></option>
-    <option value="Rafael Andrade"></option>
-    <option value="Julia Santos"></option>
-    <option value="Thiago Pereira"></option>
-    <option value="Gustavo Cardoso"></option>
-  </datalist>
+  @if (project) {
+    <div class="project-form__danger-zone">
+      <div>
+        <span class="project-form__danger-zone-title">Excluir projeto definitivamente</span>
+        <span class="project-form__danger-zone-hint">Esta ação não pode ser desfeita.</span>
+      </div>
 
-  <select class="form-select" multiple size="4">
-    <option selected>Mariana Ferreira</option>
-    <option>Rafael Andrade</option>
-    <option>Julia Santos</option>
-    <option>Thiago Pereira</option>
-    <option>Gustavo Cardoso</option>
-  </select>
-  <p class="form-hint">Digite acima para ver sugestoes de nomes e depois marque o(s) membro(s) na lista. Segure Ctrl (ou Cmd no Mac) para selecionar mais de um.</p>
-
-  <div class="project-form__danger-zone">
-    <div>
-      <span class="project-form__danger-zone-title">Excluir projeto definitivamente</span>
-      <span class="project-form__danger-zone-hint">Disponivel somente depois que o projeto for arquivado.</span>
+      <button type="button" mdbRipple class="btn btn-danger btn-sm" (click)="openDeleteConfirm()">
+        <i class="fa-solid fa-trash me-2"></i>Excluir
+      </button>
     </div>
-    <button type="button" mdbRipple class="btn btn-danger btn-sm" [disabled]="!project" (click)="openDeleteConfirm()">
-      <i class="fa-solid fa-trash me-2"></i>Excluir
-    </button>
-  </div>
+  }
 </div>
-<div class="modal-footer justify-content-between">
-  <button type="button" mdbRipple class="btn btn-outline-warning" (click)="openArchiveConfirm()">
-    <i class="fa-solid fa-box-archive me-2"></i>Arquivar projeto
+
+<div class="modal-footer justify-content-end">
+  <button type="button" mdbRipple class="btn btn-secondary-ghost" [disabled]="saving" (click)="modalRef.close()">
+    Fechar
   </button>
-  <div class="d-flex gap-2">
-    <button type="button" mdbRipple class="btn btn-secondary-ghost" (click)="modalRef.close()">Cancelar</button>
-    <button type="button" mdbRipple class="btn btn-primary" [disabled]="saving" (click)="save()">{{ saving ? 'Salvando...' : 'Salvar projeto' }}</button>
-  </div>
+
+  <button type="button" mdbRipple class="btn btn-primary" [disabled]="saving" (click)="save()">
+    @if (saving) {
+      <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+      Salvando...
+    } @else {
+      <i class="fa-solid fa-floppy-disk me-2"></i>
+      {{ project ? 'Salvar alterações' : 'Criar projeto' }}
+    }
+  </button>
 </div>

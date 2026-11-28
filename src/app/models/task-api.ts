@@ -21,5 +21,13 @@ export interface TaskRequest {
   creatorId?: number;
 }
 
-export interface TaskProject { id: number; name: string; ownerId: number; }
-export interface TaskUser { id: number; nome: string; }
+export interface TaskProject {
+  id: number;
+  name: string;
+  ownerId: number;
+}
+
+export interface TaskUser {
+  id: number;
+  nome: string;
+}
