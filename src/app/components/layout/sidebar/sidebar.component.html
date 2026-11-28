@@ -25,10 +25,10 @@
 
   <div class="sidebar__footer">
     <a class="sidebar__user" routerLink="/profile/1">
-      <span class="avatar">UL</span>
+      <span class="avatar">TQ</span>
       <span class="sidebar__user-info">
-        <span class="sidebar__user-name">Usuario Login</span>
-        <span class="sidebar__user-role">Cargo do Usuario</span>
+        <span class="sidebar__user-name">{{ usuarioLogin }}</span>
+        <span class="sidebar__user-role" >{{ cargoLogin }}</span>
       </span>
     </a>
     <a class="sidebar__logout" aria-label="Sair" title="Sair" (click)="logout()" routerLink="/login" >

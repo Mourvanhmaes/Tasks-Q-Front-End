@@ -2,41 +2,37 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
+import { AuthService } from './auth.service';
+
+const API_BASE_URL = 'http://localhost:8080/api/';
+const LOGIN_URL = `${API_BASE_URL}auth/login`;
 
 export const httpInterceptor: HttpInterceptorFn = (request, next) => {
+  const router = inject(Router);
+  const authService = inject(AuthService);
+  const isTaskQApi = request.url.startsWith(API_BASE_URL);
+  const isLoginRequest = request.url === LOGIN_URL;
+  const token = authService.getToken();
 
-  let router = inject(Router);
-
-  let token = localStorage.getItem('token');
-  
-  if (token && !router.url.includes('/login')) {
+  if (token && isTaskQApi && !isLoginRequest) {
     request = request.clone({
-      setHeaders: { Authorization: 'Bearer ' + token },
+      setHeaders: { Authorization: `Bearer ${token}` }
     });
   }
 
   return next(request).pipe(
-    catchError((err: any) => {
-      if (err instanceof HttpErrorResponse) {
-        console.log('entrou aqui 2');
-        
-        if (err.status === 401) {
-          alert('401 - tratar aqui');
-          router.navigate(['/login']);
-        } else
-        if (err.status === 403) {
-          alert('403 - tratar aqui');
-          router.navigate(['/login']);
-        } else {
-          console.error('HTTP error:', err);
-        }
-
-
-      } else {
-        console.error('An error occurred:', err);
+    catchError((error: unknown) => {
+      if (
+        error instanceof HttpErrorResponse &&
+        error.status === 401 &&
+        isTaskQApi &&
+        !isLoginRequest
+      ) {
+        authService.logout();
+        void router.navigate(['/login']);
       }
 
-      return throwError(() => err);
+      return throwError(() => error);
     })
   );
 };

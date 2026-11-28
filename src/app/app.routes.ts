@@ -19,6 +19,7 @@ export const routes: Routes = [
   },
   {
     path: 'admin',
+    canActivate: [authGuard],
     children: [
       {
         path: 'dashboard',
@@ -26,8 +27,6 @@ export const routes: Routes = [
       },
       {
         path: 'users',
-        canActivate: [authGuard],
-        data: { perfil: 'ADMIN' },
         component: UsersComponent
       },
       {

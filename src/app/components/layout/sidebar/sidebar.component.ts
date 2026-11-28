@@ -12,10 +12,15 @@ export class SidebarComponent {
 
   constructor( private readonly authService: AuthService) {}
 
+    get usuarioLogin(): string {
+      return this.authService.getUser() ?? 'Erro ao carregar';
+    }
+    get cargoLogin(): string{
+      return this.authService.obterPerfil() ?? 'Erro ao carregar';
+    }
+
   logout(): void{
-    console.log("saiu");
     this.authService.logout();  
 
-  
   }
 }
