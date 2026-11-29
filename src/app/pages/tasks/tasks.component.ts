@@ -14,8 +14,8 @@ import { MoveOption, Task, TaskStatus } from '../../models/task';
 import { TaskApi, TaskProject, TaskUser } from '../../models/task-api';
 import { TaskRequest } from '../../models/task/task-request';
 import { TasksService } from '../../services/tasks.service';
-import { SessionService } from '../../services/session.service';
 import { TaskApiService } from '../../services/task-api.service';
+import { AuthService } from '../../auth/auth.service';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -36,8 +36,8 @@ export class TasksComponent implements OnInit {
 
   private modal = inject(MdbModalService);
   private tasksService = inject(TasksService);
-  private session = inject(SessionService);
   private api = inject(TaskApiService);
+  private auth = inject(AuthService);
 
   projects: TaskProject[] = [];
   users: TaskUser[] = [];
@@ -47,11 +47,19 @@ export class TasksComponent implements OnInit {
   prioridadeSelecionada = '';
 
   private todasTarefas: Task[] = [];
+  private currentUserId: number | null = null;
+  private currentRole: string | null = this.auth.obterRole();
 
   columns = this.tasksService.columns;
-  currentUser = this.session.currentUser;
 
   ngOnInit() {
+    this.auth.me().subscribe({
+      next: user => {
+        this.currentUserId = user.id;
+        this.currentRole = user.cargo;
+      },
+      error: () => Swal.fire('Erro', 'Não foi possível verificar as permissões do usuário.', 'error')
+    });
     this.loadTasks();
   }
 
@@ -68,7 +76,7 @@ export class TasksComponent implements OnInit {
   openTaskDetailModal(task: Task) {
     this.modal.open(TaskDetailModalComponent, {
       modalClass: 'modal-dialog-centered modal-lg',
-      data: { taskId: task.id }
+      data: { taskId: task.id, canConcludeProjectTask: this.canConclude(task) }
     });
   }
 
@@ -108,8 +116,10 @@ export class TasksComponent implements OnInit {
     return [{ status: 'doing', label: 'Retomar', icon: 'fa-play' }];
   }
 
-  canConclude() {
-    return this.currentUser() !== null;
+  canConclude(task: Task): boolean {
+    const project = this.projects.find(item => item.id === Number(task.projectId));
+    return this.currentRole === 'ADMIN' ||
+      (this.currentUserId !== null && project?.ownerId === this.currentUserId);
   }
 
   move(task: Task, status: TaskStatus) {
@@ -145,12 +155,6 @@ export class TasksComponent implements OnInit {
 
   reopen(task: Task) {
     this.move(task, 'doing');
-  }
-
-  changeCurrentUser(event: Event) {
-    this.session.setCurrentUser(
-      Number((event.target as HTMLSelectElement).value)
-    );
   }
 
   aplicarFiltros() {
@@ -256,8 +260,12 @@ export class TasksComponent implements OnInit {
       assigneeId: String(task.assigneeId),
       dueLabel: task.deadLine,
       overdue: task.status === 'ATRASADA',
-      xp: 0,
+      xp: this.xpForPriority(task.priority),
       concluded: task.status === 'CONCLUIDO'
     };
+  }
+
+  private xpForPriority(priority: TaskApi['priority']): number {
+    return { BAIXA: 10, MEDIA: 20, ALTA: 30 }[priority];
   }
 }

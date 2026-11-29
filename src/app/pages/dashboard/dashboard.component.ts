@@ -11,6 +11,7 @@ import { Holiday, NextHoliday, ProjectListItemData, StatCardData, TaskSummaryIte
 import { RankingEntry } from '../../models/ranking';
 import { DashboardHoliday, DashboardProject, DashboardTask, DashboardUser } from '../../models/dashboard-api';
 import { DashboardService } from '../../services/dashboard.service';
+import { AuthService } from '../../auth/auth.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -32,8 +33,9 @@ export class DashboardComponent implements OnInit {
   private apiProjects: DashboardProject[] = [];
   private apiErrorShown = false;
 
-  constructor(private readonly dashboardService: DashboardService, private readonly router: Router) {}
+  constructor(private readonly dashboardService: DashboardService, private readonly router: Router, private readonly authService: AuthService) {}
 
+    
   ngOnInit(): void {
     this.loadDashboard();
   }
@@ -70,10 +72,11 @@ export class DashboardComponent implements OnInit {
   }
 
   private loadUsers(): void {
+    let usuarioLogado: string = this.authService.getUser() || '';
     this.dashboardService.listUsers().subscribe({
       next: (users) => {
         this.users = users;
-        this.userName = users[0]?.nome ?? 'usuário';
+        this.userName = usuarioLogado;
         this.ranking = users
           .filter((user) => user.status === 'ATIVO')
           .sort((first, second) => second.xp - first.xp)

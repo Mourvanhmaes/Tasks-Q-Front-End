@@ -91,7 +91,7 @@
             [assigneeInitials]="initials(task)"
             [concludedByName]="concludedBy(task)"
             [moveOptions]="moveOptions(task)"
-            [canConclude]="canConclude()"
+            [canConclude]="canConclude(task)"
             (open)="openTaskDetailModal(task)"
             (move)="move(task, $event)"
             (conclude)="conclude(task)"

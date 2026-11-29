@@ -3,6 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MdbFormsModule } from 'mdb-angular-ui-kit/forms';
 import { MdbRippleModule } from 'mdb-angular-ui-kit/ripple';
+import { AuthService } from '../../auth/auth.service';
+import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   selector: 'app-login',
@@ -11,20 +13,43 @@ import { MdbRippleModule } from 'mdb-angular-ui-kit/ripple';
   styleUrl: './login.component.scss'
 })
 export class LoginComponent {
-  email = '';
+  userLogin = '';
   senha = '';
   erro = '';
+  carregando = false;
 
-  constructor(private readonly router: Router) {}
+  constructor(private readonly router: Router, private readonly authService: AuthService) {}
 
   entrar(): void {
-    if (!this.email.trim() || !this.senha.trim()) {
-      this.erro = 'Informe o e-mail e a senha para entrar.';
-      return;
-    }
+      if (this.carregando) return;
 
-    this.erro = '';
-    this.router.navigate(['/admin/dashboard']);
+      this.erro = '';
+      this.carregando = true;
+
+      this.authService.login(this.userLogin.trim(), this.senha.trim()).subscribe({
+        next: resposta => {
+          if (resposta.usuario.cargo === 'ADMIN') {
+            this.router.navigate(['/admin/dashboard']);
+          } else { //entrada de usuario
+            this.router.navigate(['/admin/tasks']);
+          }
+        },
+        error: (error: HttpErrorResponse) => {
+          if (error.status === 401) {
+            this.erro = 'Dados invalidos, ou conta inativa.';
+          } else if (error.status === 400) {
+            this.erro = 'Confira os dados informados.';
+          } else if (error.status === 0 || error.status >= 500) {
+            this.erro = 'Erro no Servidor';
+          } else {
+            this.erro = 'Erro. Tente novamente.';
+          }
+          this.carregando = false;
+        },
+        complete: () => {
+          this.carregando = false;
+        }
+      });
   }
 
 }
