@@ -1,3 +1,4 @@
+
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from './auth.service';
@@ -10,7 +11,7 @@ export const authGuard: CanActivateFn = (route) => {
     return router.createUrlTree(['/login']);
   }
 
-  if (route.data['perfil'] === 'ADMIN' && authService.obterPerfil() !== 'ADMIN') {
+  if (route.data['role'] === 'ADMIN' && authService.obterRole() !== 'ADMIN') {
     return router.createUrlTree(['/admin/tasks']);
   }
 

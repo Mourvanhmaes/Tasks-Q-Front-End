@@ -16,7 +16,7 @@ export class SidebarComponent {
       return this.authService.getUser() ?? 'Erro ao carregar';
     }
     get cargoLogin(): string{
-      return this.authService.obterPerfil() ?? 'Erro ao carregar';
+      return this.authService.obterRole() ?? 'Erro ao carregar';
     }
 
   logout(): void{

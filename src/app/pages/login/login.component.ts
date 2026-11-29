@@ -28,7 +28,7 @@ export class LoginComponent {
 
       this.authService.login(this.userLogin.trim(), this.senha.trim()).subscribe({
         next: resposta => {
-          if (resposta.usuario.perfil == 'ADMIN') {
+          if (resposta.usuario.cargo === 'ADMIN') {
             this.router.navigate(['/admin/dashboard']);
           } else { //entrada de usuario
             this.router.navigate(['/admin/tasks']);

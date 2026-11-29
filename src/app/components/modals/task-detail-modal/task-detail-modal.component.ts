@@ -4,7 +4,6 @@ import { MdbModalRef, MdbModalService } from 'mdb-angular-ui-kit/modal';
 import { MdbRippleModule } from 'mdb-angular-ui-kit/ripple';
 import { TASK_STATUSES, Task, TaskStatus } from '../../../models/task';
 import { TasksService } from '../../../services/tasks.service';
-import { SessionService } from '../../../services/session.service';
 import { TaskApiService } from '../../../services/task-api.service';
 import { TaskFormModalComponent } from '../task-form-modal/task-form-modal.component';
 import Swal from 'sweetalert2';
@@ -21,11 +20,11 @@ import Swal from 'sweetalert2';
 export class TaskDetailModalComponent {
 
   taskId = '';
+  canConcludeProjectTask = false;
 
   readonly statuses = TASK_STATUSES;
 
   private readonly tasksService = inject(TasksService);
-  private readonly session = inject(SessionService);
   private readonly taskApi = inject(TaskApiService);
   private readonly modalService = inject(MdbModalService);
 
@@ -58,7 +57,7 @@ export class TaskDetailModalComponent {
   }
 
   canConclude(_task: Task): boolean {
-    return this.session.currentUser() !== null;
+    return this.canConcludeProjectTask;
   }
 
   changeStatus(event: Event, task: Task): void {

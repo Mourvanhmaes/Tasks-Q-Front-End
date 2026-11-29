@@ -6,10 +6,11 @@ import { AppShellComponent } from '../../components/layout/app-shell.component';
 import { PageHeaderComponent } from '../../components/layout/page-header.component';
 import { ProjectCardComponent } from '../../components/projects/project-card/project-card.component';
 import { ProjectFormModalComponent } from '../../components/modals/project-form-modal/project-form-modal.component';
-import { AssignUsersModalComponent } from '../../components/modals/assign-users-modal/assign-users-modal.component';
 import { ProjectCardData } from '../../models/project';
 import { ProjectApi } from '../../models/project-api';
+import { UserApiResponse } from '../../models/users';
 import { ProjectApiService } from '../../services/project-api.service';
+import { UsersService } from '../../services/users.service';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -26,7 +27,13 @@ export class ProjectsComponent implements OnInit {
   private apiProjects: ProjectApi[] = [];
   private todosProjetos: ProjectCardData[] = [];
 
-  constructor(private modalService: MdbModalService, private readonly projectApi: ProjectApiService) {}
+  private users: UserApiResponse[] = [];
+
+  constructor(
+    private modalService: MdbModalService,
+    private readonly projectApi: ProjectApiService,
+    private readonly usersService: UsersService
+  ) {}
     ngOnInit(): void { this.load();
   }
   
@@ -39,12 +46,6 @@ export class ProjectsComponent implements OnInit {
     modal.onClose.subscribe(result => { if (result) this.load(); });
   }
 
-  openAssignUsersModal(): void {
-    this.modalService.open(AssignUsersModalComponent, {
-      modalClass: 'modal-dialog-centered'
-    });
-  }
-
   private load(): void {
     this.projectApi.findall().subscribe({
       next: projects => {
@@ -53,6 +54,14 @@ export class ProjectsComponent implements OnInit {
         this.aplicarFiltros();
       },
       error: () => Swal.fire('Erro', 'Não foi possível carregar os projetos.', 'error')
+    });
+    this.usersService.listar().subscribe({
+      next: users => {
+        this.users = users;
+        this.todosProjetos = this.apiProjects.map(project => this.toCard(project));
+        this.aplicarFiltros();
+      },
+      error: () => Swal.fire('Erro', 'Não foi possível carregar os responsáveis dos projetos.', 'error')
     });
   }
 
@@ -84,6 +93,7 @@ export class ProjectsComponent implements OnInit {
   }
   private toCard(project: ProjectApi): ProjectCardData {
     const completed = project.status === 'CONCLUIDO'; const delayed = project.status === 'ATRASADA';
-    return { id: project.id, name: project.name, description: project.description, statusLabel: completed ? 'Concluído' : delayed ? 'Atrasado' : project.status === 'ANDAMENTO' ? 'Em andamento' : 'Pendente', statusModifier: completed ? 'success' : delayed ? 'danger' : project.status === 'ANDAMENTO' ? 'info' : 'neutral', progress: completed ? '100%' : '0%', percentLabel: completed ? '100%' : '0%', progressModifier: completed ? 'success' : delayed ? 'danger' : 'neutral', avatars: [], tasksLabel: 'Tarefas disponíveis na tela de tarefas', deadlineLabel: project.deadLine, deadlineOverdue: delayed };
+    const owner = this.users.find(user => user.id === project.ownerId);
+    return { id: project.id, name: project.name, description: project.description, statusLabel: completed ? 'Concluído' : delayed ? 'Atrasado' : project.status === 'ANDAMENTO' ? 'Em andamento' : 'Pendente', statusModifier: completed ? 'success' : delayed ? 'danger' : project.status === 'ANDAMENTO' ? 'info' : 'neutral', progress: completed ? '100%' : '0%', percentLabel: completed ? '100%' : '0%', progressModifier: completed ? 'success' : delayed ? 'danger' : 'neutral', avatars: [], tasksLabel: 'Tarefas disponíveis na tela de tarefas', deadlineLabel: project.deadLine, deadlineOverdue: delayed, ownerLabel: owner?.nome ?? 'Não informado' };
   }
 }

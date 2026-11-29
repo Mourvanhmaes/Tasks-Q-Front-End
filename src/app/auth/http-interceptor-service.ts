@@ -5,39 +5,34 @@ import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 
-const API_BASE_URL = 'http://localhost:8080/api/';
-const LOGIN_URL = API_BASE_URL + 'auth/login';
+const API_URL = 'http://localhost:8080/api/';
+const LOGIN_URL = API_URL + 'auth/login';
 
 export const httpInterceptor: HttpInterceptorFn = (request, next) => {
+  const router = inject(Router);
+  const authService = inject(AuthService);
 
-  let router = inject(Router);
-  let authService = inject(AuthService);
+  const isApi = request.url.startsWith(API_URL);
+  const isLogin = request.url === LOGIN_URL;
+  const token = authService.getToken();
 
-  let isTaskQApi = request.url.startsWith(API_BASE_URL);
-  let isLoginRequest = request.url === LOGIN_URL;
-  let token = authService.getToken();
-
-  if (token && isTaskQApi && !isLoginRequest) {
+  if (token && isApi && !isLogin) {
     request = request.clone({
-      setHeaders: { Authorization: 'Bearer ' + token }
+      setHeaders: { Authorization: `Bearer ${token}` }
     });
   }
 
   return next(request).pipe(
-    catchError((err: any) => {
+    catchError((err: HttpErrorResponse) => {
 
-      if (err instanceof HttpErrorResponse && isTaskQApi && !isLoginRequest) {
-
+      if (isApi && !isLogin) {
         if (err.status === 401) {
-          console.log("Requisição não autenticada");
+          console.log('Requisição não autenticada');
           authService.logout();
           router.navigate(['/login']);
+        } else if (err.status === 403) {
+          console.log('Usuário sem permissão');
         }
-        if (err.status === 403) {
-          console.log("Usuario sem permisao");
-          router.navigate(['/login']);
-        }
-
       }
 
       return throwError(() => err);

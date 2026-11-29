@@ -4,10 +4,6 @@
     <h3 class="project-card__title">
       <a [routerLink]="['/admin/tasks']" [queryParams]="{ projeto: project.name }">{{ project.name }}</a>
     </h3>
-    <span class="project-card__status badge badge--{{ project.statusModifier }}">
-      <span class="project-card__status-dot"></span>
-      {{ project.statusLabel }}
-    </span>
   </div>
   <div class="project-card__menu">
     <button type="button" mdbRipple class="btn-icon" (click)="edit.emit(project)" title="Editar projeto" aria-label="Editar projeto">
@@ -29,11 +25,10 @@
   </div>
 </div>
 
-<div class="project-card__actions">
-  <a [routerLink]="['/tasks']" [queryParams]="{ projeto: project.name }" mdbRipple class="btn btn-secondary-ghost btn-sm">
-    <i class="fa-solid fa-eye me-2"></i>Ver detalhes
-  </a>
-  <button type="button" mdbRipple class="btn btn-secondary-ghost btn-sm" (click)="team.emit()">
-    <i class="fa-solid fa-user-plus me-2"></i>Equipe
-  </button>
+<div class="project-card__owner">
+  <i class="fa-solid fa-user project-card__owner-icon" aria-hidden="true"></i>
+  <div class="project-card__owner-details">
+    <span>Responsável</span>
+    <strong>{{ project.ownerLabel }}</strong>
+  </div>
 </div>
