@@ -120,7 +120,6 @@ export class TasksComponent implements OnInit {
     return options.filter(option => this.canMoveTo(task, option.status));
   }
 
-  /** Mesma regra da API: ADMIN ou dono do projeto da tarefa. A API valida novamente. */
   canConclude(task: Task) {
     return podeConcluirTarefa(this.currentUser(), this.vinculos(task));
   }
@@ -128,6 +127,10 @@ export class TasksComponent implements OnInit {
   /** Editar/excluir (PUT /task/update e DELETE): ADMIN, criador ou dono do projeto. */
   canEdit(task: Task) {
     return podeAlterarTarefa(this.currentUser(), this.vinculos(task));
+  }
+
+  canCreate() {
+    return this.currentUser()?.perfil === 'ADMIN';
   }
 
   private canMoveTo(task: Task, status: TaskStatus) {

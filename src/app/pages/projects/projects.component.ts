@@ -46,6 +46,10 @@ export class ProjectsComponent implements OnInit {
     return podeGerenciarProjeto(this.authService.usuario(), project?.ownerId);
   }
 
+  podeCriar(): boolean {
+    return this.authService.usuario()?.perfil === 'ADMIN';
+  }
+
   openProjectModal(card?: ProjectCardData): void {
     const project = card ? this.apiProjects.find(item => item.id === card.id) : undefined;
     const modal = this.modalService.open(ProjectFormModalComponent, {
