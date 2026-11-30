@@ -56,11 +56,11 @@ describe('permissoes (espelho das regras da API)', () => {
   });
 
   describe('podeConcluirTarefa (completed)', () => {
-    it('com projeto: apenas ADMIN ou dono do projeto', () => {
+    it('com projeto: ADMIN, dono do projeto ou responsavel', () => {
       expect(podeConcluirTarefa(admin, tarefa())).toBeTrue();
       expect(podeConcluirTarefa(membro, tarefa({ projectOwnerId: 7 }))).toBeTrue();
       expect(podeConcluirTarefa(membro, tarefa({ creatorId: 7 }))).toBeFalse();
-      expect(podeConcluirTarefa(membro, tarefa({ assigneeId: 7 }))).toBeFalse();
+      expect(podeConcluirTarefa(membro, tarefa({ assigneeId: 7 }))).toBeTrue();
     });
 
     it('sem projeto: o criador pode concluir', () => {

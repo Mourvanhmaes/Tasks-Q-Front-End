@@ -5,9 +5,11 @@
     class="page-header"
     [title]="'Gerenciamento de Projetos'"
     [subtitle]="'Crie projetos, adicione tarefas e monte a equipe responsavel.'">
-    <button type="button" mdbRipple class="btn btn-primary" (click)="openProjectModal()">
-      <i class="fa-solid fa-plus me-2"></i>Novo Projeto
-    </button>
+    @if (podeCriar()) {
+      <button type="button" mdbRipple class="btn btn-primary" (click)="openProjectModal()">
+        <i class="fa-solid fa-plus me-2"></i>Novo Projeto
+      </button>
+    }
   </app-page-header>
 
   <div class="page-toolbar" role="search" aria-label="Filtros de projetos">
