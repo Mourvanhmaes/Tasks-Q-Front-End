@@ -21,4 +21,5 @@ export interface ProjectCardData {
   tasksLabel: string;
   deadlineLabel: string;
   deadlineOverdue: boolean;
+  ownerLabel: string;
 }

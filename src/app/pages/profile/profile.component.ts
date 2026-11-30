@@ -1,4 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { HttpErrorResponse } from '@angular/common/http';
+import Swal from 'sweetalert2';
+import { AuthService } from '../../auth/auth.service';
 import { ActivatedRoute } from '@angular/router';
 import { MdbModalService } from 'mdb-angular-ui-kit/modal';
 import { AppShellComponent } from '../../components/layout/app-shell.component';
@@ -24,21 +28,31 @@ export class ProfileComponent implements OnInit {
   personalInfo: InfoListItem[] = [];
   erro = '';
 
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly authService = inject(AuthService);
+
   constructor(
     private readonly route: ActivatedRoute,
     private readonly usersService: UsersService,
     private readonly modalService: MdbModalService
   ) {}
 
+
   ngOnInit(): void {
-    const id = Number(this.route.snapshot.paramMap.get('id'));
+    this.route.paramMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(params => {
+        const id = Number(params.get('id'));
+        this.usuario = null;
+        this.erro = '';
 
-    if (!id) {
-      this.erro = 'Usuário inválido.';
-      return;
-    }
+        if (!id) {
+          this.erro = 'Usuário inválido.';
+          return;
+        }
 
-    this.carregarUsuario(id);
+        this.carregarUsuario(id);
+      });
   }
 
   private carregarUsuario(id: number): void {
@@ -111,9 +125,37 @@ openEditProfileModal(): void {
     }
   });
 
-  modalRef.onClose.subscribe(resultado => {
+  modalRef.onClose.subscribe((resultado?: UserApiResponse) => {
     if (resultado) {
-      this.carregarUsuario(resultado.id);
+      this.aposEditarPerfil(resultado);
+    }
+  });
+}
+
+
+aposEditarPerfil(resultado: UserApiResponse): void {
+  this.carregarUsuario(resultado.id);
+
+  if (resultado.id !== this.authService.obterId()) {
+    return;
+  }
+
+  this.authService.atualizarDadosCadastrais({
+    nome: resultado.nome,
+    email: resultado.email,
+    cargo: resultado.cargo.nome
+  });
+
+  this.authService.me().subscribe({
+    error: (erro: unknown) => {
+      if (erro instanceof HttpErrorResponse && erro.status === 401) {
+        return;
+      }
+      Swal.fire(
+        'Perfil salvo',
+        'As alterações foram salvas, mas não foi possível confirmar os dados da sessão com o servidor. Recarregue a página se algo parecer desatualizado.',
+        'warning'
+      );
     }
   });
 }

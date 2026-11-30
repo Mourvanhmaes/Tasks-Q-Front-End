@@ -4,7 +4,10 @@
   <span class="badge badge--priority-{{ task.priority }}">{{ task.priority | titlecase }}</span>
 </div>
 
-<span class="card__project"><i class="fa-solid fa-diagram-project me-1"></i>{{ projectName }}</span>
+<span class="card__project">
+  <i class="fa-solid fa-folder me-1"></i>
+  {{ projectName || 'Projeto não informado' }}
+</span>
 
 <p class="card__description">{{ task.description }}</p>
 

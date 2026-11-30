@@ -11,6 +11,8 @@ import { ProjectRequest } from '../../../models/project/project-request';
 
 import { ProjectApiService } from '../../../services/project-api.service';
 import { UsersService } from '../../../services/users.service';
+import { AuthService } from '../../../auth/auth.service';
+import { mensagemErro } from '../../../auth/http-interceptor-service';
 
 import { TaskStatus } from '../../../models/enum/TaskStatus';
 import { TaskPriority } from '../../../models/enum/TaskPriority';
@@ -47,7 +49,8 @@ export class ProjectFormModalComponent implements OnInit {
     public modalRef: MdbModalRef<ProjectFormModalComponent>,
     private modalService: MdbModalService,
     private projectApi: ProjectApiService,
-    private userService: UsersService
+    private userService: UsersService,
+    private authService: AuthService
   ) {}
 
   ngOnInit(): void {
@@ -137,7 +140,7 @@ export class ProjectFormModalComponent implements OnInit {
 
         Swal.fire(
           'Erro',
-          'Não foi possível criar o projeto.',
+          mensagemErro(error, 'Não foi possível criar o projeto.'),
           'error'
         );
       }
@@ -174,7 +177,7 @@ export class ProjectFormModalComponent implements OnInit {
 
         Swal.fire(
           'Erro',
-          'Não foi possível atualizar o projeto.',
+          mensagemErro(error, 'Não foi possível atualizar o projeto.'),
           'error'
         );
       }
@@ -183,10 +186,17 @@ export class ProjectFormModalComponent implements OnInit {
 
   private loadUsers(): void {
 
-    this.userService.listar().subscribe({
+    this.userService.listarDiretorio().subscribe({
 
       next: users => {
-        this.users = users;
+
+        const usuario = this.authService.usuario();
+        if (!this.project && usuario && usuario.perfil !== 'ADMIN') {
+          this.users = users.filter(user => user.id === usuario.id);
+          this.ownerId = usuario.id;
+        } else {
+          this.users = users;
+        }
       },
 
       error: error => {
@@ -274,7 +284,7 @@ export class ProjectFormModalComponent implements OnInit {
 
           Swal.fire(
             'Erro',
-            'Não foi possível excluir o projeto.',
+            mensagemErro(error, 'Não foi possível excluir o projeto.'),
             'error'
           );
         }

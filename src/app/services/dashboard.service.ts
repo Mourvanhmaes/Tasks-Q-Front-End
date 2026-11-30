@@ -21,6 +21,12 @@ export class DashboardService {
     return this.http.get<DashboardTask[]>(`${this.apiUrl}/task/project/${projectId}`);
   }
 
+  /** GET /api/task/user/{id}: tarefas atribuidas ao usuario. Permitido a qualquer perfil autenticado. */
+  listTasksByUser(userId: number): Observable<DashboardTask[]> {
+    return this.http.get<DashboardTask[]>(`${this.apiUrl}/task/user/${userId}`);
+  }
+
+  /** GET /api/usuarios: exclusivo do ADMIN (dados completos e XP de todos). */
   listUsers(): Observable<DashboardUser[]> {
     return this.http.get<DashboardUser[]>(`${this.apiUrl}/usuarios`);
   }

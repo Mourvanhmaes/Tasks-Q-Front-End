@@ -11,6 +11,8 @@ export interface TaskRequest {
     assigneeId: number;
     deadLine: string;
     projectId: number;
+
+    creatorId?: number;
 }
 
 

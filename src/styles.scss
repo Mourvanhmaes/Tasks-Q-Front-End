@@ -121,6 +121,10 @@ body {
   font-family: 'Inter', -apple-system, 'Segoe UI', sans-serif;
 }
 
+body > .swal2-container {
+  z-index: 2000;
+}
+
 // scrollbar discreto no tema escuro
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: var(--color-bg); }

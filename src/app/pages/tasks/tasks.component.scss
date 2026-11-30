@@ -17,18 +17,134 @@
 // Regra do raiz do componente app-page-toolbar (bate no host)
 .page-toolbar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-6);
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
 }
-.page-toolbar__search { flex: 1 1 260px; max-width: 360px; }
-.page-toolbar__select {
-  max-width: 190px;
-  background: var(--color-surface-1);
-  border-color: var(--color-border-subtle);
-  color: var(--color-text-secondary);
+
+.toolbar-search {
+  position: relative;
+  flex: 1 1 320px;
+  min-width: 240px;
+  margin: 0;
+}
+
+.toolbar-search .form-control {
+  height: 42px;
+  min-height: 42px;
+  width: 100%;
+  padding: 0 14px 0 42px;
+  border: 1px solid #3b455d;
+  border-radius: 8px;
+  background: #171c29;
+  color: #ffffff;
   font-size: 0.85rem;
+  line-height: 1;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.toolbar-search .form-control::placeholder {
+  color: #8590a8;
+  opacity: 1;
+}
+
+.toolbar-search .form-control:focus {
+  outline: none;
+  background: #171c29;
+  color: #ffffff;
+  border-color: #7c3aed;
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.10);
+}
+
+.toolbar-search__icon {
+  position: absolute;
+  left: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  font-size: 0.85rem;
+  color: #8590a8;
+  pointer-events: none;
+}
+
+.toolbar-select {
+  position: relative;
+  flex: 0 0 auto;
+  width: 190px;
+}
+
+.toolbar-select--project { width: 210px; }
+.toolbar-select--priority { width: 180px; }
+
+.toolbar-select .form-select {
+  width: 100%;
+  height: 42px;
+  min-height: 42px;
+  padding: 0 34px 0 38px;
+  border: 1px solid #30384c;
+  border-radius: 8px;
+  background-color: #1d2434;
+  background-image: none;
+  color: #ffffff;
+  font-size: 0.85rem;
+  line-height: 1;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.toolbar-select .form-select:focus {
+  outline: none;
+  border-color: #7c3aed;
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.10);
+}
+
+.toolbar-select .form-select option {
+  background: #1d2434;
+  color: #ffffff;
+}
+
+.toolbar-select__icon,
+.toolbar-select__chevron {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #a6b0c7;
+  pointer-events: none;
+}
+
+.toolbar-select__icon { left: 14px; font-size: 0.8rem; }
+.toolbar-select__chevron { right: 13px; font-size: 0.7rem; }
+
+.toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 42px;
+  padding: 0 16px;
+  border: 1px solid #30384c;
+  border-radius: 8px;
+  background: #1d2434;
+  color: #d7dcea;
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.toolbar-btn i { font-size: 0.8rem; color: #a6b0c7; }
+
+.toolbar-btn:hover:not(:disabled) {
+  background: #222a3c;
+  border-color: #3a4358;
+  color: #ffffff;
+}
+
+.toolbar-btn:hover:not(:disabled) i { color: #ffffff; }
+
+.toolbar-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .page-toolbar__session {
@@ -49,22 +165,22 @@
 
 // ----- quadro kanban -----
 .board {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: flex-start;
   gap: var(--space-4);
   flex: 1;
-  overflow-x: auto;
   padding-bottom: var(--space-3);
 }
 
 // Regra do raiz do componente app-board-column (bate no host)
 .board-column {
-  background: var(--color-surface-1);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, #1b2130 0%, #181e2b 100%);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 14px;
   padding: var(--space-3);
-  min-width: 270px;
-  flex: 1 1 270px;
+  min-width: 0;
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -73,16 +189,22 @@
 // ----- cards (raiz do componente app-task-card) -----
 .card {
   position: relative;
-  background: var(--color-surface-2);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
-  padding: var(--space-3);
+  min-height: 205px;
+  background: linear-gradient(145deg, #202737 0%, #1b2231 100%);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 12px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  transition: border-color var(--transition-base), transform var(--transition-base);
+  gap: 10px;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12);
+  transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
 }
-.card:hover { border-color: var(--color-border); transform: translateY(-1px); }
+.card:hover {
+  border-color: rgba(169, 112, 255, 0.32);
+  transform: translateY(-2px);
+  box-shadow: 0 14px 26px rgba(0, 0, 0, 0.20);
+}
 .card { cursor: pointer; }
 
 .card--dragging { opacity: 0.5; }
@@ -95,28 +217,37 @@
 // Override da classe global .avatar usada dentro do app-task-card.
 // Fica aqui (e nao no .scss do componente) porque .avatar e global.
 :host ::ng-deep .avatar {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border-radius: var(--radius-full);
-  border: 2px solid var(--color-surface-2);
+  border: 2px solid #202737;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.62rem;
+  font-size: 0.68rem;
   font-weight: 700;
-  background: var(--color-surface-3);
-  color: var(--color-text-primary);
+  background: #30384c;
+  color: #f6f7fb;
   flex: none;
 }
 
 @media (max-width: 1100px) {
-  .board-column { min-width: 240px; }
+  .page-toolbar { gap: 10px; }
+  .toolbar-search { flex: 1 1 100%; }
+  .board { gap: var(--space-3); }
+  .toolbar-select { width: 172px; }
+  .toolbar-select--project { width: 190px; }
+  .toolbar-select--priority { width: 172px; }
 }
 
 @media (max-width: 720px) {
   .page { padding: var(--space-5) var(--space-4); }
   .page-header { flex-direction: column; align-items: stretch; }
   .page-toolbar { flex-wrap: wrap; }
-  .board { flex-direction: column; }
+  .toolbar-select,
+  .toolbar-select--project,
+  .toolbar-select--priority { width: 100%; }
+  .toolbar-btn { width: 100%; justify-content: center; }
+  .board { grid-template-columns: 1fr; }
   .board-column { max-height: none; min-width: 0; }
 }

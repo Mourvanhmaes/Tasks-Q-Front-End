@@ -1,4 +1,5 @@
 import { Component, OnInit, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { MdbFormsModule } from 'mdb-angular-ui-kit/forms';
 import { MdbRippleModule } from 'mdb-angular-ui-kit/ripple';
@@ -13,13 +14,16 @@ import { MoveOption, Task, TaskStatus } from '../../models/task';
 import { TaskApi, TaskProject, TaskUser } from '../../models/task-api';
 import { TaskRequest } from '../../models/task/task-request';
 import { TasksService } from '../../services/tasks.service';
-import { SessionService } from '../../services/session.service';
+import { AuthService } from '../../auth/auth.service';
+import { mensagemErro } from '../../auth/http-interceptor-service';
+import { VinculosTarefa, podeAlterarTarefa, podeConcluirTarefa, podeIniciarTarefa } from '../../auth/permissoes';
 import { TaskApiService } from '../../services/task-api.service';
 import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-tasks',
   imports: [
+    FormsModule,
     AppShellComponent,
     PageHeaderComponent,
     BoardColumnComponent,
@@ -34,14 +38,20 @@ export class TasksComponent implements OnInit {
 
   private modal = inject(MdbModalService);
   private tasksService = inject(TasksService);
-  private session = inject(SessionService);
+  private auth = inject(AuthService);
   private api = inject(TaskApiService);
 
   projects: TaskProject[] = [];
   users: TaskUser[] = [];
+  busca = '';
+  projetoSelecionado = '';
+  statusSelecionado = '';
+  prioridadeSelecionada = '';
+
+  private todasTarefas: Task[] = [];
 
   columns = this.tasksService.columns;
-  currentUser = this.session.currentUser;
+  currentUser = this.auth.usuario;
 
   ngOnInit() {
     this.loadTasks();
@@ -58,9 +68,17 @@ export class TasksComponent implements OnInit {
   }
 
   openTaskDetailModal(task: Task) {
-    this.modal.open(TaskDetailModalComponent, {
+    const modal = this.modal.open(TaskDetailModalComponent, {
       modalClass: 'modal-dialog-centered modal-lg',
-      data: { taskId: task.id }
+      data: {
+        taskId: task.id,
+        podeConcluir: this.canConclude(task),
+        podeAlterar: this.canEdit(task)
+      }
+    });
+
+    modal.onClose.subscribe(result => {
+      if (result) this.loadTasks();
     });
   }
 
@@ -82,39 +100,73 @@ export class TasksComponent implements OnInit {
     )?.nome ?? '';
   }
 
+
   moveOptions(task: Task): MoveOption[] {
     if (task.concluded) return [];
 
+    let options: MoveOption[];
     if (task.status === 'todo')
-      return [{ status: 'doing', label: 'Iniciar', icon: 'fa-play' }];
-
-    if (task.status === 'doing')
-      return [
+      options = [{ status: 'doing', label: 'Iniciar', icon: 'fa-play' }];
+    else if (task.status === 'doing')
+      options = [
         { status: 'todo', label: 'Voltar', icon: 'fa-arrow-left' },
         { status: 'done', label: 'Concluido', icon: 'fa-arrow-right' }
       ];
+    else if (task.status === 'done')
+      options = [{ status: 'doing', label: 'Reabrir', icon: 'fa-arrow-left' }];
+    else
+      options = [{ status: 'doing', label: 'Retomar', icon: 'fa-play' }];
 
-    if (task.status === 'done')
-      return [{ status: 'doing', label: 'Reabrir', icon: 'fa-arrow-left' }];
-
-    return [{ status: 'doing', label: 'Retomar', icon: 'fa-play' }];
+    return options.filter(option => this.canMoveTo(task, option.status));
   }
 
-  canConclude() {
-    return this.currentUser() !== null;
+  /** Mesma regra da API: ADMIN ou dono do projeto da tarefa. A API valida novamente. */
+  canConclude(task: Task) {
+    return podeConcluirTarefa(this.currentUser(), this.vinculos(task));
+  }
+
+  /** Editar/excluir (PUT /task/update e DELETE): ADMIN, criador ou dono do projeto. */
+  canEdit(task: Task) {
+    return podeAlterarTarefa(this.currentUser(), this.vinculos(task));
+  }
+
+  private canMoveTo(task: Task, status: TaskStatus) {
+    const usuario = this.currentUser();
+    const vinculos = this.vinculos(task);
+    if (status === 'doing') return podeIniciarTarefa(usuario, vinculos);
+    if (status === 'done') return podeConcluirTarefa(usuario, vinculos);
+    return podeAlterarTarefa(usuario, vinculos);
+  }
+
+  private vinculos(task: Task): VinculosTarefa {
+    const projeto = this.projects.find(project => project.id === Number(task.projectId));
+    return {
+      creatorId: task.creatorId ? Number(task.creatorId) : null,
+      assigneeId: task.assigneeId ? Number(task.assigneeId) : null,
+      projectOwnerId: projeto?.ownerId ?? null,
+      temProjeto: !!task.projectId
+    };
+  }
+
+  assigneeName(task: Task) {
+    return this.users.find(user => user.id === Number(task.assigneeId))?.nome ?? '';
   }
 
   move(task: Task, status: TaskStatus) {
+    if (status === 'doing') {
+      // start tambem e permitido ao responsavel pela tarefa; update nao.
+      this.api.start(Number(task.id)).subscribe({
+        next: () => this.loadTasks(),
+        error: erro => Swal.fire('Erro', mensagemErro(erro, 'Não foi possível atualizar a tarefa.'), 'error')
+      });
+      return;
+    }
+
     const request: TaskRequest = {
       id: Number(task.id),
       title: task.title,
       description: task.description,
-      status: ({
-        todo: 'PENDENTE',
-        doing: 'ANDAMENTO',
-        done: 'CONCLUIDO',
-        blocked: 'ATRASADA'
-      }[status]) as TaskRequest['status'],
+      status: (status === 'todo' ? 'PENDENTE' : 'CONCLUIDO') as TaskRequest['status'],
       priority: task.priority.toUpperCase() as 'BAIXA' | 'MEDIA' | 'ALTA',
       assigneeId: Number(task.assigneeId),
       deadLine: task.dueLabel,
@@ -123,14 +175,14 @@ export class TasksComponent implements OnInit {
 
     this.api.update(request).subscribe({
       next: () => this.loadTasks(),
-      error: () => Swal.fire('Erro', 'Não foi possível atualizar a tarefa.', 'error')
+      error: erro => Swal.fire('Erro', mensagemErro(erro, 'Não foi possível atualizar a tarefa.'), 'error')
     });
   }
 
   conclude(task: Task) {
     this.api.completed(Number(task.id)).subscribe({
       next: () => this.loadTasks(),
-      error: () => Swal.fire('Erro', 'Não foi possível concluir a tarefa.', 'error')
+      error: erro => Swal.fire('Erro', mensagemErro(erro, 'Não foi possível concluir a tarefa.'), 'error')
     });
   }
 
@@ -138,10 +190,60 @@ export class TasksComponent implements OnInit {
     this.move(task, 'doing');
   }
 
-  changeCurrentUser(event: Event) {
-    this.session.setCurrentUser(
-      Number((event.target as HTMLSelectElement).value)
+  aplicarFiltros() {
+    const termo = this.busca.trim().toLocaleLowerCase('pt-BR');
+
+    const filtradas = this.todasTarefas.filter(task => {
+      const usuario = this.users.find(
+        user => user.id === Number(task.assigneeId)
+      );
+      const projeto = this.projects.find(
+        project => project.id === Number(task.projectId)
+      );
+
+      const correspondeBusca =
+        !termo ||
+        task.title.toLocaleLowerCase('pt-BR').includes(termo) ||
+        task.description.toLocaleLowerCase('pt-BR').includes(termo) ||
+        (usuario?.nome ?? '').toLocaleLowerCase('pt-BR').includes(termo) ||
+        (projeto?.name ?? '').toLocaleLowerCase('pt-BR').includes(termo);
+
+      const correspondeProjeto =
+        !this.projetoSelecionado ||
+        task.projectId === this.projetoSelecionado;
+
+      const correspondeStatus =
+        !this.statusSelecionado ||
+        task.status === this.statusSelecionado;
+
+      const correspondePrioridade =
+        !this.prioridadeSelecionada ||
+        task.priority === this.prioridadeSelecionada;
+
+      return correspondeBusca &&
+        correspondeProjeto &&
+        correspondeStatus &&
+        correspondePrioridade;
+    });
+
+    this.tasksService.replaceTasks(filtradas);
+  }
+
+  get temFiltrosAtivos(): boolean {
+    return Boolean(
+      this.busca ||
+      this.projetoSelecionado ||
+      this.statusSelecionado ||
+      this.prioridadeSelecionada
     );
+  }
+
+  limparFiltros() {
+    this.busca = '';
+    this.projetoSelecionado = '';
+    this.statusSelecionado = '';
+    this.prioridadeSelecionada = '';
+    this.aplicarFiltros();
   }
 
   private loadTasks() {
@@ -154,6 +256,7 @@ export class TasksComponent implements OnInit {
         this.users = users;
 
         if (!projects.length) {
+          this.todasTarefas = [];
           this.tasksService.replaceTasks([]);
           return;
         }
@@ -161,11 +264,12 @@ export class TasksComponent implements OnInit {
         forkJoin(
           projects.map(project => this.api.listByProject(project.id))
         ).subscribe({
-          next: lists => this.tasksService.replaceTasks(
-            lists.flatMap((tasks, i) =>
+          next: lists => {
+            this.todasTarefas = lists.flatMap((tasks, i) =>
               tasks.map(task => this.toTask(task, projects[i].id))
-            )
-          ),
+            );
+            this.aplicarFiltros();
+          },
           error: () => Swal.fire('Erro', 'Não foi possível carregar as tarefas.', 'error')
         });
       },
@@ -183,14 +287,19 @@ export class TasksComponent implements OnInit {
         PENDENTE: 'todo',
         ANDAMENTO: 'doing',
         CONCLUIDO: 'done',
-        ATRASADA: 'blocked'
+        ATRASADA: 'todo'
       }[task.status]) as TaskStatus,
       projectId: String(projectId),
       assigneeId: String(task.assigneeId),
+      creatorId: task.creatorId != null ? String(task.creatorId) : undefined,
       dueLabel: task.deadLine,
       overdue: task.status === 'ATRASADA',
-      xp: 0,
+      xp: this.xpForPriority(task.priority),
       concluded: task.status === 'CONCLUIDO'
     };
+  }
+
+  private xpForPriority(priority: TaskApi['priority']): number {
+    return { BAIXA: 10, MEDIA: 20, ALTA: 30 }[priority];
   }
 }

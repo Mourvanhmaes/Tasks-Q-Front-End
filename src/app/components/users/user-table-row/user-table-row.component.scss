@@ -54,7 +54,9 @@ $row-h: 60px;
   font-size: 0.9rem;
   font-weight: 600;
   color: $text-primary;
+  text-decoration: none;
 }
+.user-cell__name:hover { text-decoration: underline; }
 
 .cell-email { font-size: 0.84rem; color: $text-email; }
 .cell-role { font-size: 0.86rem; color: #ffffff; }
