@@ -2,14 +2,16 @@
 <div class="project-card__header">
   <div class="project-card__heading">
     <h3 class="project-card__title">
-      <a [routerLink]="['/admin/tasks']" [queryParams]="{ projeto: project.name }">{{ project.name }}</a>
+      <a [routerLink]="['/tasks']" [queryParams]="{ projeto: project.name }">{{ project.name }}</a>
     </h3>
   </div>
-  <div class="project-card__menu">
-    <button type="button" mdbRipple class="btn-icon" (click)="edit.emit(project)" title="Editar projeto" aria-label="Editar projeto">
-      <i class="fa-solid fa-pen"></i>
-    </button>
-  </div>
+  @if (podeGerenciar) {
+    <div class="project-card__menu">
+      <button type="button" mdbRipple class="btn-icon" (click)="edit.emit(project)" title="Editar projeto" aria-label="Editar projeto">
+        <i class="fa-solid fa-pen"></i>
+      </button>
+    </div>
+  }
 </div>
 <p class="project-card__description">
   {{ project.description || 'Sem descrição disponível.' }}

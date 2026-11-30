@@ -1,0 +1,33 @@
+// Complementos do dashboard do membro; o layout vem de ../dashboard/dashboard.component.scss.
+.member-empty {
+  margin: 0;
+  padding: 16px 0;
+  opacity: 0.75;
+}
+
+.member-empty--error {
+  color: #ff8a8a;
+  opacity: 1;
+}
+
+.member-xp__figure {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 8px 0 4px;
+}
+
+.member-xp__value {
+  font-size: 2.2rem;
+  font-weight: 700;
+}
+
+.member-xp__unit {
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.member-xp__elo {
+  margin: 0 0 12px;
+  opacity: 0.85;
+}

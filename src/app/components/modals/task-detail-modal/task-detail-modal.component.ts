@@ -5,6 +5,7 @@ import { MdbRippleModule } from 'mdb-angular-ui-kit/ripple';
 import { TASK_STATUSES, Task, TaskStatus } from '../../../models/task';
 import { TasksService } from '../../../services/tasks.service';
 import { TaskApiService } from '../../../services/task-api.service';
+import { mensagemErro } from '../../../auth/http-interceptor-service';
 import { TaskFormModalComponent } from '../task-form-modal/task-form-modal.component';
 import Swal from 'sweetalert2';
 
@@ -20,7 +21,8 @@ import Swal from 'sweetalert2';
 export class TaskDetailModalComponent {
 
   taskId = '';
-  canConcludeProjectTask = false;
+  podeConcluir = false;
+  podeAlterar = false;
 
   readonly statuses = TASK_STATUSES;
 
@@ -57,7 +59,7 @@ export class TaskDetailModalComponent {
   }
 
   canConclude(_task: Task): boolean {
-    return this.canConcludeProjectTask;
+    return this.podeConcluir;
   }
 
   changeStatus(event: Event, task: Task): void {
@@ -78,10 +80,10 @@ export class TaskDetailModalComponent {
       next: () => {
         this.modalRef.close(true);
       },
-      error: () => {
+      error: (erro: unknown) => {
         Swal.fire(
           'Erro',
-          'Não foi possível alterar o status.',
+          mensagemErro(erro, 'Não foi possível alterar o status.'),
           'error'
         );
       }
@@ -93,10 +95,10 @@ export class TaskDetailModalComponent {
       next: () => {
         this.modalRef.close(true);
       },
-      error: () => {
+      error: (erro: unknown) => {
         Swal.fire(
           'Erro',
-          'Não foi possível concluir a tarefa.',
+          mensagemErro(erro, 'Não foi possível concluir a tarefa.'),
           'error'
         );
       }
@@ -108,10 +110,10 @@ export class TaskDetailModalComponent {
       next: () => {
         this.modalRef.close(true);
       },
-      error: () => {
+      error: (erro: unknown) => {
         Swal.fire(
           'Erro',
-          'Não foi possível reabrir a tarefa.',
+          mensagemErro(erro, 'Não foi possível reabrir a tarefa.'),
           'error'
         );
       }
@@ -150,10 +152,10 @@ export class TaskDetailModalComponent {
           this.modalRef.close(true);
         },
 
-        error: () => {
+        error: (erro: unknown) => {
           Swal.fire(
             'Erro',
-            'Não foi possível excluir a tarefa.',
+            mensagemErro(erro, 'Não foi possível excluir a tarefa.'),
             'error'
           );
         }

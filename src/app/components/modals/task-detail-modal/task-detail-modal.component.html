@@ -38,16 +38,22 @@
       <div class="task-modal__section-header">
         <i class="fa-solid fa-align-left"></i>
         <h3 class="task-modal__section-title">Descricao</h3>
-        <button type="button" mdbRipple class="btn btn-secondary-ghost btn-sm ms-auto" (click)="edit(task)">Editar</button>
+        @if (podeAlterar) {
+          <button type="button" mdbRipple class="btn btn-secondary-ghost btn-sm ms-auto" (click)="edit(task)">Editar</button>
+        }
       </div>
       <p class="task-modal__description">{{ task.description }}</p>
     </div>
   </div>
 
   <div class="modal-footer justify-content-between">
-    <button type="button" mdbRipple class="btn btn-danger" (click)="delete(task)">
-      <i class="fa-solid fa-trash me-2"></i>Excluir tarefa
-    </button>
+    @if (podeAlterar) {
+      <button type="button" mdbRipple class="btn btn-danger" (click)="delete(task)">
+        <i class="fa-solid fa-trash me-2"></i>Excluir tarefa
+      </button>
+    } @else {
+      <span></span>
+    }
 
     <div class="task-modal__footer-actions">
       @if (task.status === 'done' && !task.concluded) {

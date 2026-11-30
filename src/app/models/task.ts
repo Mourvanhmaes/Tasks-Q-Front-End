@@ -18,10 +18,12 @@ export interface Task {
   status: TaskStatus;
   projectId: string;
   assigneeId: string;
+
+  creatorId?: string;
   dueLabel: string;
   overdue: boolean;
   xp: number;
-  /** Tarefa validada pelo admin ou pelo responsavel do projeto */
+
   concluded: boolean;
   concludedById?: string;
   concludedAtLabel?: string;
@@ -39,7 +41,7 @@ export interface StatusOption {
   title: string;
 }
 
-/** Botao de mover a tarefa exibido no card do quadro. */
+
 export interface MoveOption {
   status: TaskStatus;
   label: string;

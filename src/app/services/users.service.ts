@@ -6,7 +6,8 @@ import {
   CargoCreateRequest,
   UserApiResponse,
   UserCreateRequest,
-  UserUpdateRequest
+  UserUpdateRequest,
+  UsuarioDiretorio
 } from '../models/users';
 
 @Injectable({ providedIn: 'root' })
@@ -17,8 +18,14 @@ export class UsersService {
 
   constructor(private readonly http: HttpClient) {}
 
+
   listar(): Observable<UserApiResponse[]> {
     return this.http.get<UserApiResponse[]>(this.apiUrl);
+  }
+
+
+  listarDiretorio(): Observable<UsuarioDiretorio[]> {
+    return this.http.get<UsuarioDiretorio[]>(`${this.apiUrl}/diretorio`);
   }
 
   buscarPorId(id: number): Observable<UserApiResponse> {

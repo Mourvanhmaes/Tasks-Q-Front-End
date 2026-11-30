@@ -26,13 +26,10 @@ export class LoginComponent {
       this.erro = '';
       this.carregando = true;
 
-      this.authService.login(this.userLogin.trim(), this.senha.trim()).subscribe({
+
+      this.authService.login(this.userLogin.trim(), this.senha).subscribe({
         next: resposta => {
-          if (resposta.usuario.cargo === 'ADMIN') {
-            this.router.navigate(['/admin/dashboard']);
-          } else { //entrada de usuario
-            this.router.navigate(['/admin/tasks']);
-          }
+          this.router.navigateByUrl(this.authService.rotaInicial(resposta.usuario.perfil));
         },
         error: (error: HttpErrorResponse) => {
           if (error.status === 401) {

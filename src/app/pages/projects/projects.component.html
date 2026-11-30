@@ -54,6 +54,7 @@
       <app-project-card
         class="project-card"
         [project]="project"
+        [podeGerenciar]="podeGerenciar(project)"
         (edit)="openProjectModal($event)"></app-project-card>
     }
     

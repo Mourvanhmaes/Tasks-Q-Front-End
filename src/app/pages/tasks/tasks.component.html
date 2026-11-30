@@ -89,7 +89,7 @@
             [task]="task"
             [projectName]="projectName(task)"
             [assigneeInitials]="initials(task)"
-            [concludedByName]="concludedBy(task)"
+            [concludedByName]="assigneeName(task)"
             [moveOptions]="moveOptions(task)"
             [canConclude]="canConclude(task)"
             (open)="openTaskDetailModal(task)"

@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { AuthService } from '../../auth/auth.service';
 import { FormsModule } from '@angular/forms';
 import { MdbFormsModule } from 'mdb-angular-ui-kit/forms';
 import { MdbRippleModule } from 'mdb-angular-ui-kit/ripple';
@@ -30,6 +31,9 @@ export class UsersComponent implements OnInit {
   cargoSelecionado = '';
   statusSelecionado = '';
   cargosDisponiveis: string[] = [];
+
+
+  readonly ehAdmin = inject(AuthService).ehAdmin;
 
   constructor(
     private readonly modalService: MdbModalService,

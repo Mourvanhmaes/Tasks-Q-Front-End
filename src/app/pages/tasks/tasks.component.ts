@@ -14,8 +14,10 @@ import { MoveOption, Task, TaskStatus } from '../../models/task';
 import { TaskApi, TaskProject, TaskUser } from '../../models/task-api';
 import { TaskRequest } from '../../models/task/task-request';
 import { TasksService } from '../../services/tasks.service';
-import { TaskApiService } from '../../services/task-api.service';
 import { AuthService } from '../../auth/auth.service';
+import { mensagemErro } from '../../auth/http-interceptor-service';
+import { VinculosTarefa, podeAlterarTarefa, podeConcluirTarefa, podeIniciarTarefa } from '../../auth/permissoes';
+import { TaskApiService } from '../../services/task-api.service';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -36,8 +38,8 @@ export class TasksComponent implements OnInit {
 
   private modal = inject(MdbModalService);
   private tasksService = inject(TasksService);
-  private api = inject(TaskApiService);
   private auth = inject(AuthService);
+  private api = inject(TaskApiService);
 
   projects: TaskProject[] = [];
   users: TaskUser[] = [];
@@ -47,19 +49,11 @@ export class TasksComponent implements OnInit {
   prioridadeSelecionada = '';
 
   private todasTarefas: Task[] = [];
-  private currentUserId: number | null = null;
-  private currentRole: string | null = this.auth.obterRole();
 
   columns = this.tasksService.columns;
+  currentUser = this.auth.usuario;
 
   ngOnInit() {
-    this.auth.me().subscribe({
-      next: user => {
-        this.currentUserId = user.id;
-        this.currentRole = user.cargo;
-      },
-      error: () => Swal.fire('Erro', 'Não foi possível verificar as permissões do usuário.', 'error')
-    });
     this.loadTasks();
   }
 
@@ -74,9 +68,17 @@ export class TasksComponent implements OnInit {
   }
 
   openTaskDetailModal(task: Task) {
-    this.modal.open(TaskDetailModalComponent, {
+    const modal = this.modal.open(TaskDetailModalComponent, {
       modalClass: 'modal-dialog-centered modal-lg',
-      data: { taskId: task.id, canConcludeProjectTask: this.canConclude(task) }
+      data: {
+        taskId: task.id,
+        podeConcluir: this.canConclude(task),
+        podeAlterar: this.canEdit(task)
+      }
+    });
+
+    modal.onClose.subscribe(result => {
+      if (result) this.loadTasks();
     });
   }
 
@@ -98,42 +100,73 @@ export class TasksComponent implements OnInit {
     )?.nome ?? '';
   }
 
+
   moveOptions(task: Task): MoveOption[] {
     if (task.concluded) return [];
 
+    let options: MoveOption[];
     if (task.status === 'todo')
-      return [{ status: 'doing', label: 'Iniciar', icon: 'fa-play' }];
-
-    if (task.status === 'doing')
-      return [
+      options = [{ status: 'doing', label: 'Iniciar', icon: 'fa-play' }];
+    else if (task.status === 'doing')
+      options = [
         { status: 'todo', label: 'Voltar', icon: 'fa-arrow-left' },
         { status: 'done', label: 'Concluido', icon: 'fa-arrow-right' }
       ];
+    else if (task.status === 'done')
+      options = [{ status: 'doing', label: 'Reabrir', icon: 'fa-arrow-left' }];
+    else
+      options = [{ status: 'doing', label: 'Retomar', icon: 'fa-play' }];
 
-    if (task.status === 'done')
-      return [{ status: 'doing', label: 'Reabrir', icon: 'fa-arrow-left' }];
-
-    return [{ status: 'doing', label: 'Retomar', icon: 'fa-play' }];
+    return options.filter(option => this.canMoveTo(task, option.status));
   }
 
-  canConclude(task: Task): boolean {
-    const project = this.projects.find(item => item.id === Number(task.projectId));
-    return this.currentRole === 'ADMIN' ||
-      (this.currentUserId !== null && project?.ownerId === this.currentUserId);
+  /** Mesma regra da API: ADMIN ou dono do projeto da tarefa. A API valida novamente. */
+  canConclude(task: Task) {
+    return podeConcluirTarefa(this.currentUser(), this.vinculos(task));
+  }
+
+  /** Editar/excluir (PUT /task/update e DELETE): ADMIN, criador ou dono do projeto. */
+  canEdit(task: Task) {
+    return podeAlterarTarefa(this.currentUser(), this.vinculos(task));
+  }
+
+  private canMoveTo(task: Task, status: TaskStatus) {
+    const usuario = this.currentUser();
+    const vinculos = this.vinculos(task);
+    if (status === 'doing') return podeIniciarTarefa(usuario, vinculos);
+    if (status === 'done') return podeConcluirTarefa(usuario, vinculos);
+    return podeAlterarTarefa(usuario, vinculos);
+  }
+
+  private vinculos(task: Task): VinculosTarefa {
+    const projeto = this.projects.find(project => project.id === Number(task.projectId));
+    return {
+      creatorId: task.creatorId ? Number(task.creatorId) : null,
+      assigneeId: task.assigneeId ? Number(task.assigneeId) : null,
+      projectOwnerId: projeto?.ownerId ?? null,
+      temProjeto: !!task.projectId
+    };
+  }
+
+  assigneeName(task: Task) {
+    return this.users.find(user => user.id === Number(task.assigneeId))?.nome ?? '';
   }
 
   move(task: Task, status: TaskStatus) {
+    if (status === 'doing') {
+      // start tambem e permitido ao responsavel pela tarefa; update nao.
+      this.api.start(Number(task.id)).subscribe({
+        next: () => this.loadTasks(),
+        error: erro => Swal.fire('Erro', mensagemErro(erro, 'Não foi possível atualizar a tarefa.'), 'error')
+      });
+      return;
+    }
+
     const request: TaskRequest = {
       id: Number(task.id),
       title: task.title,
       description: task.description,
-      status: (
-        status === 'todo'
-          ? 'PENDENTE'
-          : status === 'doing'
-            ? 'ANDAMENTO'
-            : 'CONCLUIDO'
-      ) as TaskRequest['status'],
+      status: (status === 'todo' ? 'PENDENTE' : 'CONCLUIDO') as TaskRequest['status'],
       priority: task.priority.toUpperCase() as 'BAIXA' | 'MEDIA' | 'ALTA',
       assigneeId: Number(task.assigneeId),
       deadLine: task.dueLabel,
@@ -142,14 +175,14 @@ export class TasksComponent implements OnInit {
 
     this.api.update(request).subscribe({
       next: () => this.loadTasks(),
-      error: () => Swal.fire('Erro', 'Não foi possível atualizar a tarefa.', 'error')
+      error: erro => Swal.fire('Erro', mensagemErro(erro, 'Não foi possível atualizar a tarefa.'), 'error')
     });
   }
 
   conclude(task: Task) {
     this.api.completed(Number(task.id)).subscribe({
       next: () => this.loadTasks(),
-      error: () => Swal.fire('Erro', 'Não foi possível concluir a tarefa.', 'error')
+      error: erro => Swal.fire('Erro', mensagemErro(erro, 'Não foi possível concluir a tarefa.'), 'error')
     });
   }
 
@@ -258,6 +291,7 @@ export class TasksComponent implements OnInit {
       }[task.status]) as TaskStatus,
       projectId: String(projectId),
       assigneeId: String(task.assigneeId),
+      creatorId: task.creatorId != null ? String(task.creatorId) : undefined,
       dueLabel: task.deadLine,
       overdue: task.status === 'ATRASADA',
       xp: this.xpForPriority(task.priority),

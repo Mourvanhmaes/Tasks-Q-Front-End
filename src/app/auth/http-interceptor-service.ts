@@ -1,37 +1,34 @@
-
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
-import { AuthService } from './auth.service';
+import { API_BASE_URL, AuthService } from './auth.service';
 
-const API_URL = 'http://localhost:8080/api/';
-const LOGIN_URL = API_URL + 'auth/login';
+const LOGIN_URL = API_BASE_URL + 'auth/login';
+
 
 export const httpInterceptor: HttpInterceptorFn = (request, next) => {
   const router = inject(Router);
   const authService = inject(AuthService);
 
-  const isApi = request.url.startsWith(API_URL);
-  const isLogin = request.url === LOGIN_URL;
+  const isTaskQApi = request.url.startsWith(API_BASE_URL);
+  const isLoginRequest = request.url === LOGIN_URL;
   const token = authService.getToken();
 
-  if (token && isApi && !isLogin) {
+  if (token && isTaskQApi && !isLoginRequest) {
     request = request.clone({
       setHeaders: { Authorization: `Bearer ${token}` }
     });
   }
 
   return next(request).pipe(
-    catchError((err: HttpErrorResponse) => {
-
-      if (isApi && !isLogin) {
+    catchError((err: unknown) => {
+      if (err instanceof HttpErrorResponse && isTaskQApi && !isLoginRequest) {
         if (err.status === 401) {
-          console.log('Requisição não autenticada');
           authService.logout();
           router.navigate(['/login']);
-        } else if (err.status === 403) {
-          console.log('Usuário sem permissão');
+        } else if (err.status === 403 && request.method === 'GET') {
+          router.navigate(['/acesso-negado'], { skipLocationChange: true });
         }
       }
 
@@ -39,3 +36,11 @@ export const httpInterceptor: HttpInterceptorFn = (request, next) => {
     })
   );
 };
+
+
+export function mensagemErro(erro: unknown, padrao: string): string {
+  if (erro instanceof HttpErrorResponse && erro.status === 403) {
+    return 'Você não tem permissão para realizar esta ação.';
+  }
+  return padrao;
+}

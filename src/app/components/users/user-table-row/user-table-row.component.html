@@ -11,9 +11,9 @@
       {{ user.initials }}
     </span>
 
-    <span class="user-cell__name">
+    <a class="user-cell__name" [routerLink]="['/profile', user.id]" title="Ver perfil">
       {{ user.name }}
-    </span>
+    </a>
   </div>
 </td>
 
@@ -41,6 +41,7 @@
 </td>
 
 <td class="text-end">
+  @if (canManage) {
   <div class="row-actions">
     <button
       type="button"
@@ -72,4 +73,5 @@
   {{ user.status === 'ATIVO' ? 'Inativar' : 'Ativar' }}
 </button>
   </div>
+  }
 </td>

@@ -13,6 +13,9 @@ export class ProjectCardComponent {
 
   @Input() project!: ProjectCardData;
 
+
+  @Input() podeGerenciar = false;
+
   @Output() edit = new EventEmitter<ProjectCardData>();
 }
 

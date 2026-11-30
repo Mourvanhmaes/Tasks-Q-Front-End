@@ -41,6 +41,14 @@ export interface UserApiResponse {
   updatedAt: string;
 }
 
+
+export interface UsuarioDiretorio {
+  id: number;
+  nome: string;
+  cargo: string;
+  urlAvatar: string | null;
+}
+
 export interface CargoApiResponse {
   id: number;
   nome: string;

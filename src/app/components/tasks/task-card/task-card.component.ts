@@ -1,8 +1,8 @@
-import { Component, EventEmitter, HostListener, Input, Output, inject, OnInit} from '@angular/core';
+import { Component, EventEmitter, HostListener, Input, Output } from '@angular/core';
 import { TitleCasePipe } from '@angular/common';
 import { MdbRippleModule } from 'mdb-angular-ui-kit/ripple';
 import { MoveOption, Task, TaskStatus } from '../../../models/task';
-import { UsersService } from '../../../services/users.service';
+
 
 @Component({
   selector: 'app-task-card',
@@ -10,9 +10,7 @@ import { UsersService } from '../../../services/users.service';
   templateUrl: './task-card.component.html',
   styleUrl: './task-card.component.scss'
 })
-export class TaskCardComponent implements OnInit {
-
-  private readonly usersService = inject(UsersService);
+export class TaskCardComponent {
 
   @Input() task!: Task;
 
@@ -33,19 +31,6 @@ export class TaskCardComponent implements OnInit {
   @Output() conclude = new EventEmitter<void>();
 
   @Output() reopen = new EventEmitter<void>();
-
-  ngOnInit(): void {
-    this.loadAssignee();
-  }
-
-  private loadAssignee(): void {
-    this.usersService.buscarPorId(Number(this.task.assigneeId))
-      .subscribe({
-        next: (user) => {
-          this.concludedByName = user.nome;
-        }
-      });
-  }
 
   @HostListener('click')
   onHostClick(): void {
