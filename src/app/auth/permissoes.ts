@@ -37,7 +37,7 @@ export function podeIniciarTarefa(usuario: Usuario, tarefa: VinculosTarefa): boo
 
 
 export function podeConcluirTarefa(usuario: Usuario, tarefa: VinculosTarefa): boolean {
-  if (ehAdmin(usuario)) {
+  if (ehAdmin(usuario) || ehProprio(usuario, tarefa.assigneeId)) {
     return true;
   }
   return tarefa.temProjeto

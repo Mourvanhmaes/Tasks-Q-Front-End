@@ -5,9 +5,11 @@
     class="page-header"
     [title]="'Gerenciamento de Tarefas'"
     [subtitle]="'Acompanhe, edite e distribua as tarefas de todos os projetos.'">
-    <button type="button" mdbRipple class="btn btn-primary" (click)="openTaskModal()">
-      <i class="fa-solid fa-plus me-2"></i>Nova Tarefa
-    </button>
+    @if (canCreate()) {
+      <button type="button" mdbRipple class="btn btn-primary" (click)="openTaskModal()">
+        <i class="fa-solid fa-plus me-2"></i>Nova Tarefa
+      </button>
+    }
   </app-page-header>
 
 
