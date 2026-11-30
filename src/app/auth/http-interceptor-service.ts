@@ -1,21 +1,19 @@
-
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
-import { AuthService } from './auth.service';
+import { API_BASE_URL, AuthService } from './auth.service';
 
-const API_BASE_URL = 'http://localhost:8080/api/';
 const LOGIN_URL = API_BASE_URL + 'auth/login';
 
+
 export const httpInterceptor: HttpInterceptorFn = (request, next) => {
+  const router = inject(Router);
+  const authService = inject(AuthService);
 
-  let router = inject(Router);
-  let authService = inject(AuthService);
-
-  let isTaskQApi = request.url.startsWith(API_BASE_URL);
-  let isLoginRequest = request.url === LOGIN_URL;
-  let token = authService.getToken();
+  const isTaskQApi = request.url.startsWith(API_BASE_URL);
+  const isLoginRequest = request.url === LOGIN_URL;
+  const token = authService.getToken();
 
   if (token && isTaskQApi && !isLoginRequest) {
     request = request.clone({
@@ -24,23 +22,25 @@ export const httpInterceptor: HttpInterceptorFn = (request, next) => {
   }
 
   return next(request).pipe(
-    catchError((err: any) => {
-
+    catchError((err: unknown) => {
       if (err instanceof HttpErrorResponse && isTaskQApi && !isLoginRequest) {
-
         if (err.status === 401) {
-          console.log("Requisição não autenticada");
           authService.logout();
           router.navigate(['/login']);
+        } else if (err.status === 403 && request.method === 'GET') {
+          router.navigate(['/acesso-negado'], { skipLocationChange: true });
         }
-        if (err.status === 403) {
-          console.log("Usuario sem permisao");
-          router.navigate(['/login']);
-        }
-
       }
 
       return throwError(() => err);
     })
   );
 };
+
+
+export function mensagemErro(erro: unknown, padrao: string): string {
+  if (erro instanceof HttpErrorResponse && erro.status === 403) {
+    return 'Você não tem permissão para realizar esta ação.';
+  }
+  return padrao;
+}

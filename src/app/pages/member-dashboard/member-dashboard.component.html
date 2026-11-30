@@ -1,0 +1,99 @@
+<app-shell>
+  <div class="dashboard-page">
+
+    <header class="dashboard-header">
+      <h1 class="dashboard-welcome">Seja bem-vindo, {{ usuario()?.nome ?? 'usuário' }}!</h1>
+      <p class="dashboard-welcome__subtitle">
+        Acompanhe aqui as suas tarefas, os seus projetos e a sua evolução! 🚀
+      </p>
+    </header>
+
+    <section class="dashboard-stats-grid">
+      <app-holidays-card
+        class="stat-card holidays-card"
+        [next]="nextHoliday"
+        [holidays]="holidays"></app-holidays-card>
+
+      @for (card of statCards; track card.title) {
+        <app-stat-card class="stat-card" [data]="card"></app-stat-card>
+      }
+    </section>
+
+    <section class="dashboard-main-grid">
+
+      <section class="panel projects-section">
+        <div class="panel__head">
+          <div class="panel__head-text">
+            <h2 class="panel__title">Meus Projetos</h2>
+            <p class="panel__subtitle">Projetos que você lidera ou em que tem tarefas atribuídas.</p>
+          </div>
+          <button type="button" class="panel__link" (click)="goToProjects()">
+            Ver todos <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div class="project-list">
+          @switch (estadoProjetos) {
+            @case ('carregando') {
+              <p class="member-empty" role="status">Carregando seus projetos...</p>
+            }
+            @case ('erro') {
+              <p class="member-empty member-empty--error" role="alert">
+                Não foi possível carregar seus projetos. Tente novamente mais tarde.
+              </p>
+            }
+            @default {
+              @for (project of projects; track project.title) {
+                <app-project-list-item class="project-item" [project]="project"></app-project-list-item>
+              } @empty {
+                <p class="member-empty">Você ainda não lidera projetos nem tem tarefas atribuídas.</p>
+              }
+            }
+          }
+        </div>
+      </section>
+
+      <div class="dashboard-side-column">
+
+        <app-tasks-summary
+          class="panel tasks-summary"
+          [title]="'Minhas Tarefas'"
+          [subtitle]="'Distribuição das tarefas atribuídas a você.'"
+          [periodLabel]="'Todas'"
+          [items]="taskSummary"></app-tasks-summary>
+        @if (estadoTarefas === 'erro') {
+          <p class="member-empty member-empty--error" role="alert">
+            Não foi possível carregar suas tarefas. Tente novamente mais tarde.
+          </p>
+        }
+
+        <section class="panel member-xp">
+          <div class="panel__head">
+            <div class="panel__head-text">
+              <h2 class="panel__title">
+                <span class="panel__title-icon panel__title-icon--gold">
+                  <i class="fa-solid fa-trophy" aria-hidden="true"></i>
+                </span>
+                Minha Evolução
+              </h2>
+              <p class="panel__subtitle">XP acumulado com tarefas concluídas.</p>
+            </div>
+          </div>
+
+          @if (perfil) {
+            <div class="member-xp__figure">
+              <span class="member-xp__value">{{ perfil.xp }}</span>
+              <span class="member-xp__unit">XP</span>
+            </div>
+            <p class="member-xp__elo">Elo: <strong>{{ eloLabel }}</strong></p>
+          }
+          <button type="button" class="panel__link" (click)="goToTasks()">
+            Ir para minhas tarefas <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+          </button>
+        </section>
+
+      </div>
+    </section>
+
+  </div>
+</app-shell>

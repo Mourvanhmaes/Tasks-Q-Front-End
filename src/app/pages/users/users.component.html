@@ -8,15 +8,17 @@
         </p>
       </div>
 
-      <button
-        type="button"
-        mdbRipple
-        class="btn btn-new-user"
-        (click)="openUserModal()">
+      @if (ehAdmin()) {
+        <button
+          type="button"
+          mdbRipple
+          class="btn btn-new-user"
+          (click)="openUserModal()">
 
-        <i class="fa-solid fa-plus" aria-hidden="true"></i>
-        Novo Usuário
-      </button>
+          <i class="fa-solid fa-plus" aria-hidden="true"></i>
+          Novo Usuário
+        </button>
+      }
     </header>
 
     <div class="page-toolbar">
@@ -126,6 +128,7 @@
               <tr
                 app-user-table-row
                 [user]="user"
+                [canManage]="ehAdmin()"
                 (edit)="openUserModal(user)"
                 (toggleStatus)="openStatusModal(user)">
               </tr>

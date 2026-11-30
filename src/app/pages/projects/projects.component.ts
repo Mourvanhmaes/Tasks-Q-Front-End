@@ -10,6 +10,8 @@ import { AssignUsersModalComponent } from '../../components/modals/assign-users-
 import { ProjectCardData } from '../../models/project';
 import { ProjectApi } from '../../models/project-api';
 import { ProjectApiService } from '../../services/project-api.service';
+import { AuthService } from '../../auth/auth.service';
+import { podeGerenciarProjeto } from '../../auth/permissoes';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -26,10 +28,20 @@ export class ProjectsComponent implements OnInit {
   private apiProjects: ProjectApi[] = [];
   private todosProjetos: ProjectCardData[] = [];
 
-  constructor(private modalService: MdbModalService, private readonly projectApi: ProjectApiService) {}
+  constructor(
+    private modalService: MdbModalService,
+    private readonly projectApi: ProjectApiService,
+    private readonly authService: AuthService
+  ) {}
     ngOnInit(): void { this.load();
   }
-  
+
+
+  podeGerenciar(card: ProjectCardData): boolean {
+    const project = this.apiProjects.find(item => item.id === card.id);
+    return podeGerenciarProjeto(this.authService.usuario(), project?.ownerId);
+  }
+
   openProjectModal(card?: ProjectCardData): void {
     const project = card ? this.apiProjects.find(item => item.id === card.id) : undefined;
     const modal = this.modalService.open(ProjectFormModalComponent, {

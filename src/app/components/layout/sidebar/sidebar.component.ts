@@ -1,5 +1,5 @@
-import { Component } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Component, computed, inject } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../auth/auth.service';
 
 @Component({
@@ -9,18 +9,28 @@ import { AuthService } from '../../../auth/auth.service';
   styleUrl: './sidebar.component.scss'
 })
 export class SidebarComponent {
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
 
-  constructor( private readonly authService: AuthService) {}
+  readonly usuario = this.authService.usuario;
+  readonly ehAdmin = this.authService.ehAdmin;
 
-    get usuarioLogin(): string {
-      return this.authService.getUser() ?? 'Erro ao carregar';
-    }
-    get cargoLogin(): string{
-      return this.authService.obterPerfil() ?? 'Erro ao carregar';
-    }
+  readonly iniciais = computed(() =>
+    (this.usuario()?.nome ?? 'TQ')
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map(parte => parte.charAt(0))
+      .join('')
+      .toUpperCase()
+  );
 
-  logout(): void{
-    this.authService.logout();  
+  readonly perfilLabel = computed(() =>
+    this.usuario()?.perfil === 'ADMIN' ? 'Administrador' : 'Membro'
+  );
 
+  logout(): void {
+    this.authService.logout();
+    this.router.navigate(['/login']);
   }
 }

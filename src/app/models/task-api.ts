@@ -5,6 +5,8 @@ export interface TaskApi {
   status: 'PENDENTE' | 'ANDAMENTO' | 'CONCLUIDO' | 'ATRASADA';
   priority: 'BAIXA' | 'MEDIA' | 'ALTA';
   assigneeId: number;
+
+  creatorId: number | null;
   deadLine: string;
   completedAt: string | null;
 }

@@ -62,9 +62,10 @@ export class TaskApiService {
     );
   }
 
+
   listUsers(): Observable<TaskUser[]> {
     return this.http.get<TaskUser[]>(
-      'http://localhost:8080/api/usuarios'
+      'http://localhost:8080/api/usuarios/diretorio'
     );
   }
 }

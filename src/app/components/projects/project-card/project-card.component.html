@@ -2,18 +2,20 @@
 <div class="project-card__header">
   <div class="project-card__heading">
     <h3 class="project-card__title">
-      <a [routerLink]="['/admin/tasks']" [queryParams]="{ projeto: project.name }">{{ project.name }}</a>
+      <a [routerLink]="['/tasks']" [queryParams]="{ projeto: project.name }">{{ project.name }}</a>
     </h3>
     <span class="project-card__status badge badge--{{ project.statusModifier }}">
       <span class="project-card__status-dot"></span>
       {{ project.statusLabel }}
     </span>
   </div>
-  <div class="project-card__menu">
-    <button type="button" mdbRipple class="btn-icon" (click)="edit.emit(project)" title="Editar projeto" aria-label="Editar projeto">
-      <i class="fa-solid fa-pen"></i>
-    </button>
-  </div>
+  @if (podeGerenciar) {
+    <div class="project-card__menu">
+      <button type="button" mdbRipple class="btn-icon" (click)="edit.emit(project)" title="Editar projeto" aria-label="Editar projeto">
+        <i class="fa-solid fa-pen"></i>
+      </button>
+    </div>
+  }
 </div>
 <p class="project-card__description">
   {{ project.description || 'Sem descrição disponível.' }}
@@ -33,7 +35,12 @@
   <a [routerLink]="['/tasks']" [queryParams]="{ projeto: project.name }" mdbRipple class="btn btn-secondary-ghost btn-sm">
     <i class="fa-solid fa-eye me-2"></i>Ver detalhes
   </a>
-  <button type="button" mdbRipple class="btn btn-secondary-ghost btn-sm" (click)="team.emit()">
-    <i class="fa-solid fa-user-plus me-2"></i>Equipe
-  </button>
+  @if (podeGerenciar) {
+    <!-- Sem endpoint de equipe na API: o modal e so maquete, por isso o botao fica desabilitado. -->
+    <button type="button" class="btn btn-secondary-ghost btn-sm" disabled
+      title="Gestão de equipe ainda não disponível: a API não possui endpoint para isso"
+      aria-label="Equipe (em breve, ainda não disponível)">
+      <i class="fa-solid fa-user-plus me-2"></i>Equipe (em breve)
+    </button>
+  }
 </div>

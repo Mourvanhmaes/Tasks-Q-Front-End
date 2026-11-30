@@ -5,34 +5,36 @@
   </div>
 
   <nav class="sidebar__nav">
-    <a routerLink="/admin/dashboard" routerLinkActive="sidebar__link--active" class="sidebar__link">
+    <a [routerLink]="ehAdmin() ? '/admin/dashboard' : '/dashboard'" routerLinkActive="sidebar__link--active" class="sidebar__link">
       <i class="fa-solid fa-table-columns"></i>
       <span>Dashboard</span>
     </a>
-    <a routerLink="/admin/tasks" routerLinkActive="sidebar__link--active" class="sidebar__link">
+    <a routerLink="/tasks" routerLinkActive="sidebar__link--active" class="sidebar__link">
       <i class="fa-solid fa-list-check"></i>
       <span>Tarefas</span>
     </a>
-    <a routerLink="/admin/projects" routerLinkActive="sidebar__link--active" class="sidebar__link">
+    <a routerLink="/projects" routerLinkActive="sidebar__link--active" class="sidebar__link">
       <i class="fa-solid fa-diagram-project"></i>
       <span>Projetos</span>
     </a>
-    <a routerLink="/admin/users" routerLinkActive="sidebar__link--active" class="sidebar__link">
-      <i class="fa-solid fa-users"></i>
-      <span>Usuários</span>
-    </a>
+    @if (ehAdmin()) {
+      <a routerLink="/admin/users" routerLinkActive="sidebar__link--active" class="sidebar__link">
+        <i class="fa-solid fa-users"></i>
+        <span>Usuários</span>
+      </a>
+    }
   </nav>
 
   <div class="sidebar__footer">
-    <a class="sidebar__user" routerLink="/profile/1">
-      <span class="avatar">TQ</span>
+    <a class="sidebar__user" routerLink="/perfil" title="Meu perfil">
+      <span class="avatar">{{ iniciais() }}</span>
       <span class="sidebar__user-info">
-        <span class="sidebar__user-name">{{ usuarioLogin }}</span>
-        <span class="sidebar__user-role" >{{ cargoLogin }}</span>
+        <span class="sidebar__user-name">{{ usuario()?.nome ?? 'Carregando...' }}</span>
+        <span class="sidebar__user-role">{{ usuario()?.cargo }} · {{ perfilLabel() }}</span>
       </span>
     </a>
-    <a class="sidebar__logout" aria-label="Sair" title="Sair" (click)="logout()" routerLink="/login" >
+    <button type="button" class="sidebar__logout" aria-label="Sair" title="Sair" (click)="logout()">
       <i class="fa-solid fa-right-from-bracket"></i>
-    </a>
+    </button>
   </div>
 </aside>
