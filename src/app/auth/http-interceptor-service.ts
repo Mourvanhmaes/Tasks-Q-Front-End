@@ -17,7 +17,7 @@ export const httpInterceptor: HttpInterceptorFn = (request, next) => {
 
   if (token && isTaskQApi && !isLoginRequest) {
     request = request.clone({
-      setHeaders: { Authorization: 'Bearer ' + token }
+      setHeaders: { Authorization: `Bearer ${token}` }
     });
   }
 

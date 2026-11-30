@@ -294,8 +294,12 @@ export class TasksComponent implements OnInit {
       creatorId: task.creatorId != null ? String(task.creatorId) : undefined,
       dueLabel: task.deadLine,
       overdue: task.status === 'ATRASADA',
-      xp: 0,
+      xp: this.xpForPriority(task.priority),
       concluded: task.status === 'CONCLUIDO'
     };
+  }
+
+  private xpForPriority(priority: TaskApi['priority']): number {
+    return { BAIXA: 10, MEDIA: 20, ALTA: 30 }[priority];
   }
 }
